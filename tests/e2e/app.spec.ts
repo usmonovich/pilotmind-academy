@@ -169,3 +169,20 @@ test('чувство времени: видимый отсчёт в тренир
   }
   await expect(page.getByTestId('rating')).toHaveText('Отлично')
 })
+
+test('диктант: записи 1–3 подключены и загружаются', async ({ page, request }) => {
+  for (const n of [1, 2, 3]) {
+    await page.goto('./#/catalog')
+    await page.goto('./#/t/dictation')
+    await page.locator('label:has-text("Вариант") select').selectOption(String(n))
+    await page.getByTestId('start-timed').click()
+    const audio = page.getByTestId('dict-audio')
+    await expect(audio).toBeVisible()
+    const src = await audio.getAttribute('src')
+    expect(src).toContain(`dictation-${n}.mp3`)
+    const r = await request.get(new URL(src!, page.url()).href)
+    expect(r.status()).toBe(200)
+    expect((await r.body()).length).toBeGreaterThan(100_000)
+    await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration), { timeout: 15000 }).toBeGreaterThan(30)
+  }
+})

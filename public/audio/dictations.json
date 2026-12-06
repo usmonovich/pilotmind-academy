@@ -1,1 +1,5 @@
-[]
+[
+  { "variant": "1", "title": "Диктант 1", "file": "dictation-1.mp3" },
+  { "variant": "2", "title": "Диктант 2 — буквы в обратном порядке", "file": "dictation-2.mp3", "reverse": true },
+  { "variant": "3", "title": "Диктант 3", "file": "dictation-3.mp3" }
+]
