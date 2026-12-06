@@ -1,3 +1,4 @@
+import { x } from '../lib/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { QuizRunner } from '../components/QuizRunner'
 import { LandoltRing } from '../components/svg'
@@ -160,7 +161,7 @@ export const tangle: TrainerDef = {
   rate: (o) => rateByScore(o.score),
   Run: ({ config, seed, mode, onFinish }) => {
     const t = useGen(seed, (rng) => genTangle(rng, num(config, 'lines', 10), num(config, 'complexity', 5)))
-    const items = useMemo(() => t.answers.map((a, i) => ({ answer: String(a), line: i, label: `Линия ${i + 1}` })), [t])
+    const items = useMemo(() => t.answers.map((a, i) => ({ answer: String(a), line: i, label: x('Линия {0}', i + 1) })), [t])
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 600))} input="number" allowBack onFinish={onFinish}
       render={(it) => <div className="w-full text-center"><TangleSvg columns={t.columns} n={t.n} color={bool(config, 'color')} highlight={it.line} /><div className="mt-2 text-lg font-semibold">Где заканчивается линия № {it.line + 1}?</div></div>} />
   },
@@ -240,7 +241,7 @@ function SequenceTable({ seed, mode, config, onFinish, kind }: { seed: number; m
     const c = cells[i], need = seq[pos]
     const t = timer.getElapsed()
     if (c.n === need.n && c.red === need.red) {
-      log.current.push({ label: `${need.red ? 'кр' : 'чёр'} ${need.n}`, ok: true, ms: Math.round(t - lastT.current) })
+      log.current.push({ label: `${x(need.red ? 'кр' : 'чёр')} ${need.n}`, ok: true, ms: Math.round(t - lastT.current) })
       lastT.current = t
       const np = pos + 1
       setPos(np)
@@ -256,7 +257,7 @@ function SequenceTable({ seed, mode, config, onFinish, kind }: { seed: number; m
       }
     } else {
       setErrors((e) => e + 1)
-      log.current.push({ label: `ошибка: нажато ${c.red ? 'кр' : 'чёр'} ${c.n}, нужно ${need.red ? 'кр' : 'чёр'} ${need.n}`, ok: false })
+      log.current.push({ label: x('ошибка: нажато {0}, нужно {1}', `${x(c.red ? 'кр' : 'чёр')} ${c.n}`, `${x(need.red ? 'кр' : 'чёр')} ${need.n}`), ok: false })
       setFlash(i); setTimeout(() => setFlash(null), 250)
     }
   }

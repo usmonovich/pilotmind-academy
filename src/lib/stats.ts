@@ -61,10 +61,12 @@ export function recommend(profileIds: string[], sums: TrainerSummary[], target: 
   const by = new Map(sums.map((s) => [s.trainerId, s]))
   return profileIds.map((id) => {
     const s = by.get(id)
-    if (!s) return { trainerId: id, reason: 'ещё не проходили', priority: 3 }
-    if (s.avg < target) return { trainerId: id, reason: `средний балл ${s.avg}% ниже ориентира ${target}%`, priority: 2 + (target - s.avg) / 100 }
+    // tpl + args — шаблон для перевода интерфейса, reason — готовый русский текст
+    const mk = (tpl: string, args: (string | number)[], priority: number) => ({ trainerId: id, tpl, args, reason: args.reduce<string>((a, v, i) => a.replace(`{${i}}`, String(v)), tpl), priority })
+    if (!s) return mk('ещё не проходили', [], 3)
+    if (s.avg < target) return mk('средний балл {0}% ниже ориентира {1}%', [s.avg, target], 2 + (target - s.avg) / 100)
     const days = (now - s.lastAt) / 86400000
-    if (days > 4) return { trainerId: id, reason: `не тренировались ${Math.floor(days)} дн.`, priority: 1 }
+    if (days > 4) return mk('не тренировались {0} дн.', [Math.floor(days)], 1)
     return null
-  }).filter(Boolean).sort((a, b) => b!.priority - a!.priority) as { trainerId: string; reason: string; priority: number }[]
+  }).filter(Boolean).sort((a, b) => b!.priority - a!.priority) as { trainerId: string; tpl: string; args: (string | number)[]; reason: string; priority: number }[]
 }

@@ -186,3 +186,21 @@ test('диктант: записи 1–3 подключены и загружа�
     await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.duration), { timeout: 15000 }).toBeGreaterThan(30)
   }
 })
+
+test('узбекский: все страницы и описания тренажёров без русского текста (кроме меток в самих заданиях)', async ({ page }) => {
+  await page.goto('./')
+  await page.getByLabel('Язык').selectOption('uz')
+  await page.goto('./#/catalog')
+  const ids = await page.locator('[data-testid=catalog-list] > a').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/t/')[1]))
+  // допустимо: метки внутри заданий (стороны света на компасе, А/Б/В, пример слова, надписи кнопок тренажёра) и название языка
+  const allowed = new Set(['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ', 'А', 'Б', 'Д', 'П', 'О', 'окно', 'СТАРТ', 'СТОП', 'Русский'])
+  const bad: Record<string, string[]> = {}
+  for (const r of ['', 'pilot', 'catalog', 'exam', 'stats', 'plan', 'settings', 'materials', 'about', 'history', ...ids.map((i) => `t/${i}`)]) {
+    await page.goto(`./#/${r}`)
+    await expect(page.locator('main')).not.toBeEmpty()
+    const text = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('option')].map((o) => o.textContent).join(' '))
+    const words = [...new Set(text.match(/[А-Яа-яЁё][А-Яа-яЁё-]*/g) ?? [])].filter((w) => !allowed.has(w))
+    if (words.length) bad[r || 'home'] = words
+  }
+  expect(bad).toEqual({})
+})

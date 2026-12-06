@@ -1,3 +1,4 @@
+import { x } from '../lib/i18n'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Card } from '../components/ui'
@@ -47,13 +48,13 @@ function Row({ item, results, locked }: { item: StepItem; results: RunResult[]; 
   const att = attemptsFor(item, results)
   const closed = att.some((r) => r.rating !== 'weak')
   const disabled = locked || !item.trainerId
-  const badge = !item.trainerId ? 'Нет материалов' : locked ? 'Пока закрыт' : closed ? 'Закрыт' : att.length ? 'В работе' : 'Не начат'
+  const badge = x(!item.trainerId ? 'Нет материалов' : locked ? 'Пока закрыт' : closed ? 'Закрыт' : att.length ? 'В работе' : 'Не начат')
   const body = (
     <div className={`flex items-center gap-3 rounded-2xl border p-3 ${closed ? 'border-emerald-500/60' : 'border-line'} bg-card ${disabled ? 'opacity-50' : 'hover:border-sky-500'}`}>
       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-sm ${closed ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-line'}`}>{closed ? '✓' : ''}</span>
       <div className="min-w-0 flex-1">
-        <div className="font-semibold text-sky-500">{item.title}</div>
-        <div className="text-sm text-muted">{item.note ?? (att.length ? `${att.length} ${plural(att.length)}` : 'Без попыток')}</div>
+        <div className="font-semibold text-sky-500">{x(item.title)}</div>
+        <div className="text-sm text-muted">{item.note ? x(item.note) : att.length ? x(`{0} ${plural(att.length)}`, att.length) : x('Без попыток')}</div>
       </div>
       <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${closed ? 'bg-emerald-500/15 text-emerald-500' : 'bg-card2 text-muted'}`}>{badge}</span>
     </div>
@@ -69,32 +70,32 @@ export function PilotPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
-        <div className="text-xs font-bold uppercase tracking-widest text-muted">Пошаговая подготовка</div>
-        <h1 className="text-3xl font-black">Пилот</h1>
-        <p className="mt-1 text-muted">Задания, которые чаще всего упоминаются в публичных описаниях профотбора. Закройте базовый чек-лист на 100 % — откроется резервный блок для запаса прочности. Пункт закрывается зачётной попыткой с оценкой «норма» или «отлично».</p>
+        <div className="text-xs font-bold uppercase tracking-widest text-muted">{x('Пошаговая подготовка')}</div>
+        <h1 className="text-3xl font-black">{x('Пилот')}</h1>
+        <p className="mt-1 text-muted">{x('Задания, которые чаще всего упоминаются в публичных описаниях профотбора. Закройте базовый чек-лист на 100 % — откроется резервный блок для запаса прочности. Пункт закрывается зачётной попыткой с оценкой «норма» или «отлично».')}</p>
       </div>
       <Card>
-        <div className="flex items-center justify-between font-semibold"><span>Готовность</span><span className="text-sky-500" data-testid="pilot-progress">{done1} / {PILOT_STAGE1.length} · {pct}%</span></div>
+        <div className="flex items-center justify-between font-semibold"><span>{x('Готовность')}</span><span className="text-sky-500" data-testid="pilot-progress">{done1} / {PILOT_STAGE1.length} · {pct}%</span></div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-card2"><div className="h-full rounded-full bg-sky-500 transition-all" style={{ width: `${pct}%` }} /></div>
       </Card>
       <div className="grid gap-3 sm:grid-cols-2">
         <Link to="/t/dictation" className="block rounded-2xl border border-violet-500/40 bg-card p-4 hover:border-violet-400">
-          <div className="text-xs font-bold uppercase tracking-widest text-violet-400">Отдельно</div>
-          <div className="font-bold">Диктант</div>
-          <div className="text-sm text-muted">Тренируйте отдельно, в чек-лист не входит.</div>
+          <div className="text-xs font-bold uppercase tracking-widest text-violet-400">{x('Отдельно')}</div>
+          <div className="font-bold">{x('Диктант')}</div>
+          <div className="text-sm text-muted">{x('Тренируйте отдельно, в чек-лист не входит.')}</div>
         </Link>
         <Link to="/t/questionnaire" className="block rounded-2xl border border-violet-500/40 bg-card p-4 hover:border-violet-400">
-          <div className="text-xs font-bold uppercase tracking-widest text-violet-400">Отдельно</div>
-          <div className="font-bold">Опросники</div>
-          <div className="text-sm text-muted">Длинные анкеты лучше проходить отдельно. Клинические опросники не воспроизводятся.</div>
+          <div className="text-xs font-bold uppercase tracking-widest text-violet-400">{x('Отдельно')}</div>
+          <div className="font-bold">{x('Опросники')}</div>
+          <div className="text-sm text-muted">{x('Длинные анкеты лучше проходить отдельно. Клинические опросники не воспроизводятся.')}</div>
         </Link>
       </div>
-      <h2 className="text-xl font-bold">Этап 1 · Базовый чек-лист</h2>
+      <h2 className="text-xl font-bold">{x('Этап 1 · Базовый чек-лист')}</h2>
       <div className="space-y-2">{PILOT_STAGE1.map((i) => <Row key={i.key} item={i} results={results} locked={false} />)}</div>
-      <h2 className="text-xl font-bold">Этап 2 · Резерв</h2>
-      {!unlocked && <p className="text-sm text-muted">Откроется после закрытия базового чек-листа.</p>}
+      <h2 className="text-xl font-bold">{x('Этап 2 · Резерв')}</h2>
+      {!unlocked && <p className="text-sm text-muted">{x('Откроется после закрытия базового чек-листа.')}</p>}
       <div className="space-y-2">{PILOT_STAGE2.map((i) => <Row key={i.key} item={i} results={results} locked={!unlocked} />)}</div>
-      <Link to="/catalog" className="inline-block font-semibold text-sky-500">Весь каталог тестов →</Link>
+      <Link to="/catalog" className="inline-block font-semibold text-sky-500">{x('Весь каталог тестов →')}</Link>
     </div>
   )
 }

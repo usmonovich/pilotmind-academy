@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { tr, useLang, useT } from '../lib/i18n'
+import { tr, useLang, useT, x } from '../lib/i18n'
 import { summarize } from '../lib/stats'
 import { useResults } from '../lib/useResults'
 import { TRAINERS } from '../trainers/registry'
@@ -32,11 +32,11 @@ export function Catalog() {
               <div className="text-xs uppercase tracking-wide text-muted">{tr(categoryNames[d.category], lang)}</div>
               <div className="mt-1 text-lg font-semibold group-hover:text-sky-500">{tr(d.title, lang)}</div>
               <div className="mt-1 text-sm text-muted">{tr(d.short, lang)}</div>
-              {s && !d.unscored && <div className="mt-2 text-xs text-muted">Попыток: {s.attempts} · лучший {s.best}% · последний {s.last}%</div>}
+              {s && !d.unscored && <div className="mt-2 text-xs text-muted">{x('Попыток: {0} · лучший {1}% · последний {2}%', s.attempts, s.best, s.last)}</div>}
             </Link>
           )
         })}
-        {list.length === 0 && <div className="text-muted">Ничего не найдено</div>}
+        {list.length === 0 && <div className="text-muted">{x('Ничего не найдено')}</div>}
       </div>
     </div>
   )

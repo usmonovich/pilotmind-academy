@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ResultView } from '../components/ResultView'
 import { Btn, Card } from '../components/ui'
 import { useLocalStorage } from '../lib/hooks'
-import { tr, useLang, useT } from '../lib/i18n'
+import { tr, useLang, useT, x } from '../lib/i18n'
 import { randomSeed } from '../lib/rng'
 import { finishRun } from '../lib/run'
 import { byId, defaultConfig } from '../trainers/registry'
@@ -41,7 +41,7 @@ export function TrainerFlow({ def, config, mode, examId, onDone, autoStart }: { 
 export function TrainerPage() {
   const { id } = useParams()
   const def = id ? byId(id) : undefined
-  if (!def) return <div className="py-20 text-center">Тренажёр не найден. <Link className="text-sky-500" to="/catalog">К списку</Link></div>
+  if (!def) return <div className="py-20 text-center">{x('Тренажёр не найден.')} <Link className="text-sky-500" to="/catalog">{x('К списку')}</Link></div>
   return <TrainerIntro key={def.id} def={def} />
 }
 
@@ -79,8 +79,8 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
       </div>
       {(def.needsKeyboard || def.needsAudio) && (
         <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-sm">
-          {def.needsKeyboard && <div>⌨ Удобнее проходить с физической клавиатурой{def.id === 'maze' ? '; на телефоне есть экранные стрелки' : ''}.</div>}
-          {def.needsAudio && <div>🔊 Нужен звук{def.id === 'dictation' || def.id === 'auditory-memory' ? ' и встроенный синтезатор речи с русским голосом' : ''}.</div>}
+          {def.needsKeyboard && <div>⌨ {x(def.id === 'maze' ? 'Удобнее проходить с физической клавиатурой; на телефоне есть экранные стрелки.' : 'Удобнее проходить с физической клавиатурой.')}</div>}
+          {def.needsAudio && <div>🔊 {x(def.id === 'dictation' || def.id === 'auditory-memory' ? 'Нужен звук и встроенный синтезатор речи с русским голосом.' : 'Нужен звук.')}</div>}
         </div>
       )}
       <Card>
@@ -90,20 +90,20 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
       <Card>
         <h2 className="mb-2 font-semibold">{t('criteria')}</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">{def.criteria.map((c, i) => <li key={i}>{tr(c, lang)}</li>)}</ul>
-        <div className="mt-2 text-xs text-muted">Источник: {tr(sourceNames[def.criteriaSource], lang)}</div>
+        <div className="mt-2 text-xs text-muted">{x('Источник')}: {tr(sourceNames[def.criteriaSource], lang)}</div>
       </Card>
       {def.settings.length > 0 && (
         <Card>
           <h2 className="mb-3 font-semibold">{t('config')}</h2>
           <div className="grid gap-3 sm:grid-cols-2">{def.settings.map((s) => <SettingInput key={s.key} s={s} value={cfg[s.key]} onChange={(v) => setCfg({ ...cfg, [s.key]: v })} />)}</div>
-          <button type="button" className="mt-3 text-sm text-sky-500" onClick={() => setCfg(defaultConfig(def))}>Сбросить параметры</button>
+          <button type="button" className="mt-3 text-sm text-sky-500" onClick={() => setCfg(defaultConfig(def))}>{x('Сбросить параметры')}</button>
         </Card>
       )}
       <div className="flex flex-col gap-2 sm:flex-row">
         <Btn className="flex-1 !py-3.5 text-lg" onClick={() => setMode('timed')} data-testid="start-timed">{def.unscored ? t('start') : t('startTimed')}</Btn>
         {!def.unscored && <Btn variant="ghost" className="flex-1 !py-3.5" onClick={() => setMode('familiar')} data-testid="start-familiar">{t('startFamiliar')}</Btn>}
       </div>
-      <p className="text-center text-xs text-muted">Задания генерируются заново при каждом запуске. {t('disclaimer')}</p>
+      <p className="text-center text-xs text-muted">{x('Задания генерируются заново при каждом запуске.')} {t('disclaimer')}</p>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { x } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Btn } from '../components/ui'
 import { allPacks } from '../lib/storage'
@@ -61,7 +62,7 @@ export const questionnaire: TrainerDef = {
       if (i + 1 >= q.items.length) {
         const ms = performance.now() - t0.current
         onFinish({ durationMs: ms, total: q.items.length, correct: q.items.length, wrong: 0, missed: 0, accuracy: 1, score: 100, rating: 'norm', metrics: { secPerItem: Math.round((ms / 1000 / q.items.length) * 10) / 10 },
-          summary: 'Ответы сохранены только как факт прохождения. Интерпретация не проводится.', details: q.items.map((it, k) => ({ label: it.text, given: ans.current[k] })) })
+          summary: x('Ответы сохранены только как факт прохождения. Интерпретация не проводится.'), details: q.items.map((it, k) => ({ label: it.text, given: ans.current[k] })) })
       } else setI(i + 1)
     }
     return (

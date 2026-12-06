@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { UZ } from '../content/uz'
 
 export type Lang = 'ru' | 'uz' | 'en'
 export type L10n = { ru: string; uz?: string; en?: string }
@@ -6,10 +7,21 @@ export type L10n = { ru: string; uz?: string; en?: string }
 export const LangContext = createContext<Lang>('ru')
 export const useLang = () => useContext(LangContext)
 
-/** Выбор перевода; при отсутствии — русский (основной язык платформы). */
+const fill = (s: string, args: (string | number)[]) => args.reduce<string>((a, v, i) => a.split(`{${i}}`).join(String(v)), s)
+const uz = (ru: string) => UZ[ru] ?? ru
+
+/** Выбор перевода; при отсутствии — узбекский из словаря UZ (по русскому тексту), иначе русский (основной язык платформы). */
 export function tr(v: L10n | string, lang: Lang): string {
-  if (typeof v === 'string') return v
-  return v[lang] ?? v.ru
+  if (typeof v === 'string') return lang === 'uz' ? uz(v) : v
+  return v[lang] ?? (lang === 'uz' ? uz(v.ru) : v.ru)
+}
+
+/** Текущий язык интерфейса для x(); выставляется SettingsProvider до отрисовки страниц. */
+let currentLang: Lang = 'ru'
+export const setCurrentLang = (l: Lang) => { currentLang = l }
+/** Перевод строки интерфейса по её русскому тексту; {0}, {1}… заменяются аргументами. */
+export function x(ru: string, ...args: (string | number)[]): string {
+  return fill(currentLang === 'uz' ? uz(ru) : ru, args)
 }
 
 const dict = {

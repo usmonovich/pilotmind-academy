@@ -1,3 +1,4 @@
+import { x } from '../lib/i18n'
 import { useEffect } from 'react'
 import { QuizRunner } from '../components/QuizRunner'
 import { CompassSheet } from './CompassSheet'
@@ -77,7 +78,7 @@ export const scales: TrainerDef = {
   },
   Run: ({ config, seed, mode, onFinish }) => {
     const board = useGen(seed, (rng) => genScales(rng, num(config, 'count', 10), str(config, 'difficulty', 'all') === 'easy' ? 4 : 8))
-    const items = board.tasks.map((t, i) => ({ ...t, label: `${i + 1}: приборы ${t.cells.map((c) => c + 1).join('+')}` }))
+    const items = board.tasks.map((t, i) => ({ ...t, label: x('{0}: приборы {1}', i + 1, t.cells.map((c) => c + 1).join('+')) }))
     return (
       <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 360))} input="number" allowBack onFinish={onFinish}
         render={(t) => (
@@ -143,7 +144,7 @@ export const clocks: TrainerDef = {
     const v = str(config, 'variant', 'mixed')
     const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 20) }, (_, i) => {
       const t = genClock(rng, v === 'mirror' || (v === 'mixed' && rng.chance(0.5)), Number(str(config, 'step', '5')))
-      return { ...t, label: `${i + 1}${t.mirror ? ' (зеркало)' : ''}`, options: t.options.map((o) => ({ value: o, label: o })) }
+      return { ...t, label: `${i + 1}${t.mirror ? ` (${x('зеркало')})` : ''}`, options: t.options.map((o) => ({ value: o, label: o })) }
     }))
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 180))} input="choice" onFinish={onFinish}
       render={(t) => <div className="text-center"><ClockSvg h={t.shown.h} m={t.shown.m} mirror={t.mirror} /><div className="mt-1 text-sm font-semibold">{t.mirror ? 'Зеркальное отражение — какое реальное время?' : 'Сколько времени?'}</div></div>} />

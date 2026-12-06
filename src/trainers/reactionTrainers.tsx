@@ -1,3 +1,4 @@
+import { x as tx } from '../lib/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Btn, RunBar } from '../components/ui'
 import { useTimer } from '../lib/hooks'
@@ -53,7 +54,7 @@ function ReactionLoop({ seed, trials, choices, audio, onFinish }: { seed: number
         const missed = r.filter((x) => x.rt == null && !x.early).length
         onFinish({ durationMs: timer.getElapsed(), total: trials, correct: ok.length, wrong: wrong + early, missed, accuracy: ok.length / trials,
           score: 0, metrics: { medianMs: Math.round(median(ok)), meanMs: Math.round(mean(ok)), sdMs: Math.round(sd(ok)), falseStarts: early },
-          details: r.map((x, k) => ({ label: `${k + 1}`, given: x.early ? 'фальстарт' : x.rt == null ? 'нет ответа' : `${Math.round(x.rt)} мс`, ok: x.ok })) })
+          details: r.map((x, k) => ({ label: `${k + 1}`, given: x.early ? tx('фальстарт') : x.rt == null ? tx('нет ответа') : tx('{0} мс', Math.round(x.rt)), ok: x.ok })) })
       } else { setI(n); startTrial() }
     }, 700)
   }
@@ -221,7 +222,7 @@ function RdoRun({ seed, practice, n, variant, speedMode, tol, onFinish }: { seed
     const abs = es.map(Math.abs)
     const exact = abs.filter((x) => x <= tol).length
     const share = exact / n
-    const details: DetailRow[] = errs.current.map((x, k) => ({ label: `${k + 1} · ${RDO_SPEED_NAMES[trials[practice + k].speed]} (${trials[practice + k].travelMs} мс)`, given: x == null ? 'нет нажатия' : `${x > 0 ? '+' : ''}${x} мс`, ok: x != null && Math.abs(x) <= tol }))
+    const details: DetailRow[] = errs.current.map((x, k) => ({ label: `${k + 1} · ${tx(RDO_SPEED_NAMES[trials[practice + k].speed])} (${tx('{0} мс', trials[practice + k].travelMs)})`, given: x == null ? tx('нет нажатия') : tx('{0} мс', `${x > 0 ? '+' : ''}${x}`), ok: x != null && Math.abs(x) <= tol }))
     onFinish({ durationMs: timer.getElapsed(), total: n, correct: exact, wrong: es.length - exact, missed: n - es.length, accuracy: es.length ? exact / es.length : 0,
       score: rdoScore(share), rating: rdoRating(share),
       metrics: { exactPct: Math.round(share * 1000) / 10, meanAbsMs: Math.round(mean(abs)), biasMs: Math.round(mean(es)), early: es.filter((x) => x < 0).length, late: es.filter((x) => x > 0).length, sdMs: Math.round(sd(es)) }, details })
@@ -359,13 +360,13 @@ export const timeSense: TrainerDef = {
         const d = r.map((f) => f - target)
         const meanAbs = mean(d.map(Math.abs)), bias = mean(d)
         const k = target / 15
-        const summary = Math.abs(bias) < target * 0.03 ? 'Систематического смещения нет: вы ошибаетесь в обе стороны примерно одинаково.'
-          : bias > 0 ? 'Вы чаще останавливаетесь позже заданного: субъективное время идёт медленнее реального (тенденция запаздывать).'
-          : 'Вы чаще останавливаетесь раньше: субъективное время идёт быстрее реального (тенденция торопиться).'
+        const summary = Math.abs(bias) < target * 0.03 ? tx('Систематического смещения нет: вы ошибаетесь в обе стороны примерно одинаково.')
+          : bias > 0 ? tx('Вы чаще останавливаетесь позже заданного: субъективное время идёт медленнее реального (тенденция запаздывать).')
+          : tx('Вы чаще останавливаетесь раньше: субъективное время идёт быстрее реального (тенденция торопиться).')
         onFinish({ durationMs: performance.now() - t0.current, total: n, correct: d.filter((x) => Math.abs(x) < k).length, wrong: d.filter((x) => Math.abs(x) >= k).length, missed: 0,
           accuracy: d.filter((x) => Math.abs(x) < k).length / n, score: scoreByTime(meanAbs, 1.0 * k, 2.5 * k), rating: timeSenseRating(meanAbs, target), summary,
           metrics: { meanAbsSec: Math.round(meanAbs * 100) / 100, biasSec: Math.round(bias * 100) / 100 },
-          details: r.map((f, j) => ({ label: `${j + 1}`, given: `${f.toFixed(2)} с`, expected: `${target} с`, note: `ΔT ${(f - target) >= 0 ? '+' : ''}${(f - target).toFixed(2)} с`, ok: Math.abs(f - target) < k })) })
+          details: r.map((f, j) => ({ label: `${j + 1}`, given: tx('{0} с', f.toFixed(2)), expected: tx('{0} с', target), note: `ΔT ${tx('{0} с', `${(f - target) >= 0 ? '+' : ''}${(f - target).toFixed(2)}`)}`, ok: Math.abs(f - target) < k })) })
       }
     }
     return <TimeTest n={n} target={target} res={res} active={testStart != null} onClick={click} />

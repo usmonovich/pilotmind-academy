@@ -1,3 +1,4 @@
+import { x } from '../lib/i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Btn, NumPad, RunBar } from '../components/ui'
 import { useTimer } from '../lib/hooks'
@@ -62,7 +63,7 @@ export const figureMemory: TrainerDef = {
       for (const [c, f] of Object.entries(placed)) truth.get(Number(c)) === f ? ok++ : bad++
       const a = acc.current
       a.ok += ok; a.bad += bad; a.total += R.items.length
-      a.details.push({ label: `Раунд ${ri + 1} (${R.size}×${R.size}, фигур ${R.items.length})`, given: `${ok} верно, ${bad} лишних`, ok: ok === R.items.length && bad === 0 })
+      a.details.push({ label: x('Раунд {0} ({1}×{1}, фигур {2})', ri + 1, R.size, R.items.length), given: x('{0} верно, {1} лишних', ok, bad), ok: ok === R.items.length && bad === 0 })
       if (ri + 1 >= rounds.length) {
         onFinish({ durationMs: timer.getElapsed(), total: a.total, correct: a.ok, wrong: a.bad, missed: a.total - a.ok, accuracy: a.ok + a.bad ? a.ok / (a.ok + a.bad) : 0,
           score: Math.max(0, Math.round(((a.ok - a.bad) / a.total) * 100)), metrics: {}, details: a.details })
@@ -118,7 +119,7 @@ function DigitSpan({ seed, trials, audio, onFinish, backwards }: { seed: number;
   const submit = () => {
     const expected = (backwards ? [...seq].reverse() : seq).join('')
     const ok = typed === expected
-    log.current.push({ label: `${k + 1}: ${len} цифр`, given: typed, expected, ok })
+    log.current.push({ label: x('{0}: {1} цифр', k + 1, len), given: typed, expected, ok })
     if (ok) { best.current = Math.max(best.current, len); fails.current = 0; setLen(len + 1) } else if (++fails.current >= 2) { fails.current = 0; setLen(Math.max(3, len - 1)) }
     setTyped('')
     if (k + 1 >= trials) {
@@ -183,7 +184,7 @@ export const wordMemory: TrainerDef = {
       const hits = shown.filter((w) => sel.has(w)).length
       const fa = [...sel].filter((w) => !shown.includes(w)).length
       onFinish({ durationMs: performance.now() - t0.current, total: n, correct: hits, wrong: fa, missed: n - hits, accuracy: hits + fa ? hits / (hits + fa) : 0, score: Math.max(0, Math.round(((hits - fa) / n) * 100)), metrics: {},
-        details: all.map((w) => ({ label: w, expected: shown.includes(w) ? 'был' : 'не было', given: sel.has(w) ? 'отмечено' : '—', ok: shown.includes(w) === sel.has(w) })) })
+        details: all.map((w) => ({ label: w, expected: x(shown.includes(w) ? 'был' : 'не было'), given: sel.has(w) ? x('отмечено') : '—', ok: shown.includes(w) === sel.has(w) })) })
     }
     return phase === 'show' ? (
       <div>

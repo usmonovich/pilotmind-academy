@@ -2,7 +2,7 @@ import { PilotPage } from './pages/Pilot'
 import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { LangContext, useT, type Lang } from './lib/i18n'
+import { LangContext, useT, type Lang, x } from './lib/i18n'
 import { SettingsProvider, useSettings } from './lib/settings'
 import { Catalog } from './pages/Catalog'
 import { ExamPage } from './pages/Exam'
@@ -21,8 +21,8 @@ function UpdatePrompt() {
   if (!need && !ready) return null
   return (
     <div className="fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-line bg-card p-3 shadow-xl sm:bottom-4" role="status">
-      <span className="flex-1 text-sm">{need ? 'Доступна новая версия. Ваши результаты сохранятся.' : 'Приложение готово к работе офлайн.'}</span>
-      {need && <button type="button" className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white" onClick={() => updateServiceWorker(true)}>Обновить</button>}
+      <span className="flex-1 text-sm">{need ? x('Доступна новая версия. Ваши результаты сохранятся.') : x('Приложение готово к работе офлайн.')}</span>
+      {need && <button type="button" className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white" onClick={() => updateServiceWorker(true)}>{x('Обновить')}</button>}
       <button type="button" className="text-sm text-muted" onClick={() => { setNeed(false); setReady(false) }}>✕</button>
     </div>
   )
@@ -31,7 +31,7 @@ function UpdatePrompt() {
 function Shell() {
   const t = useT()
   const { s, set } = useSettings()
-  const links: [string, string, string][] = [['/', t('home'), '⌂'], ['/pilot', 'Пилот', '✈'], ['/catalog', t('catalog'), '▦'], ['/exam', t('exam'), '☰'], ['/stats', t('stats'), '◔']]
+  const links: [string, string, string][] = [['/', t('home'), '⌂'], ['/pilot', x('Пилот'), '✈'], ['/catalog', t('catalog'), '▦'], ['/exam', t('exam'), '☰'], ['/stats', t('stats'), '◔']]
   const extra: [string, string][] = [['/plan', t('calendar')]]
   const nav = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-sky-600 text-white' : 'hover:bg-card2'}`
   return (
@@ -64,10 +64,10 @@ function Shell() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/materials" element={<Materials />} />
           <Route path="/about" element={<About />} />
-          <Route path="*" element={<div className="py-20 text-center text-muted">Страница не найдена</div>} />
+          <Route path="*" element={<div className="py-20 text-center text-muted">{x('Страница не найдена')}</div>} />
         </Routes>
       </main>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden" aria-label="Нижнее меню">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden" aria-label={x('Нижнее меню')}>
         {links.map(([to, l, i]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center py-1.5 text-[11px] ${isActive ? 'text-sky-500' : 'text-muted'}`}><span className="text-lg leading-5">{i}</span>{l}</NavLink>)}
       </nav>
       <UpdatePrompt />

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect } from 'react'
 import { useLocalStorage } from './hooks'
-import type { Lang } from './i18n'
+import { setCurrentLang, type Lang } from './i18n'
 
 export interface Settings {
   theme: 'dark' | 'light'
@@ -14,6 +14,7 @@ const Ctx = createContext<{ s: Settings; set: (p: Partial<Settings>) => void }>(
 export const useSettings = () => useContext(Ctx)
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [s, setS] = useLocalStorage<Settings>('pm.settings', DEFAULT_SETTINGS)
+  setCurrentLang(s.lang)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', s.theme === 'dark')
     document.documentElement.lang = s.lang
