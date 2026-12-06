@@ -63,7 +63,7 @@ export interface TrainerRunProps {
 }
 
 /** Откуда взяты критерии оценки — показывается пользователю рядом с нормативами. */
-export type CriteriaSource = 'aviaknow-public' | 'order-57r' | 'standard-method' | 'platform'
+export type CriteriaSource = 'aviaknow-public' | 'aviaknow-screens' | 'order-57r' | 'standard-method' | 'platform'
 
 export interface TrainerDef {
   id: string
@@ -100,6 +100,7 @@ export const categoryNames: Record<Category, L10n> = {
 
 export const sourceNames: Record<CriteriaSource, L10n> = {
   'aviaknow-public': { ru: 'Нормативы из открытого описания тренажёра Aviaknow', en: 'Thresholds from the public Aviaknow trainer description' },
+  'aviaknow-screens': { ru: 'Нормативы с экрана тренажёра Aviaknow (по скриншотам пользователя)', en: 'Thresholds from Aviaknow trainer screen (user screenshots)' },
   'order-57r': { ru: 'Параметры методики по Руководству (распоряжение Минтранса № 57-р)', en: 'Parameters from Order 57-r guideline' },
   'standard-method': { ru: 'Общепринятая формула методики из открытой литературы', en: 'Standard formula from open literature' },
   platform: { ru: 'Ориентир платформы PilotMind (не официальный норматив, настраивается)', en: 'PilotMind training target (not an official norm)' },

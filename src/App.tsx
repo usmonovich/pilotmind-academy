@@ -1,3 +1,4 @@
+import { PilotPage } from './pages/Pilot'
 import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { useRegisterSW } from 'virtual:pwa-register/react'
@@ -30,7 +31,8 @@ function UpdatePrompt() {
 function Shell() {
   const t = useT()
   const { s, set } = useSettings()
-  const links: [string, string, string][] = [['/', t('home'), '⌂'], ['/catalog', t('catalog'), '▦'], ['/exam', t('exam'), '☰'], ['/stats', t('stats'), '◔'], ['/plan', t('calendar'), '▤']]
+  const links: [string, string, string][] = [['/', t('home'), '⌂'], ['/pilot', 'Пилот', '✈'], ['/catalog', t('catalog'), '▦'], ['/exam', t('exam'), '☰'], ['/stats', t('stats'), '◔']]
+  const extra: [string, string][] = [['/plan', t('calendar')]]
   const nav = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-sky-600 text-white' : 'hover:bg-card2'}`
   return (
     <div className="min-h-dvh pb-20 sm:pb-6">
@@ -38,7 +40,7 @@ function Shell() {
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2">
           <NavLink to="/" className="mr-2 flex items-center gap-2 font-bold"><img src="./icon.svg" alt="" className="h-7 w-7" /><span className="hidden whitespace-nowrap lg:inline">PilotMind Academy</span></NavLink>
           <nav className="hidden gap-1 sm:flex">{links.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={nav}>{l}</NavLink>)}
-            <NavLink to="/history" className={nav}>{t('history')}</NavLink><NavLink to="/materials" className={nav}>{t('import')}</NavLink></nav>
+            {extra.map(([to, l]) => <NavLink key={to} to={to} className={nav}>{l}</NavLink>)}<NavLink to="/history" className={nav}>{t('history')}</NavLink><NavLink to="/materials" className={nav}>{t('import')}</NavLink></nav>
           <div className="ml-auto flex items-center gap-1">
             <select aria-label={t('language')} value={s.lang} onChange={(e) => set({ lang: e.target.value as Lang })} className="rounded-lg border border-line bg-card px-1.5 py-1 text-sm">
               <option value="ru">RU</option><option value="uz">UZ</option><option value="en">EN</option>
@@ -58,6 +60,7 @@ function Shell() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/result/:id" element={<ResultPage />} />
           <Route path="/plan" element={<PlanPage />} />
+          <Route path="/pilot" element={<PilotPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/materials" element={<Materials />} />
           <Route path="/about" element={<About />} />

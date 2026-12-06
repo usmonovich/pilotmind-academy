@@ -32,6 +32,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,json,woff2}'],
         navigateFallback: base + 'index.html',
+        // записи диктантов кешируются при первом прослушивании и затем доступны офлайн
+        runtimeCaching: [{
+          urlPattern: /\/audio\/.*\.(mp3|m4a|ogg|opus|wav)$/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'pm-audio', rangeRequests: true, cacheableResponse: { statuses: [0, 200] }, expiration: { maxEntries: 20 } },
+        }],
       },
     }),
   ],

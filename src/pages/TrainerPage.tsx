@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ResultView } from '../components/ResultView'
 import { Btn, Card } from '../components/ui'
 import { useLocalStorage } from '../lib/hooks'
@@ -50,6 +50,20 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
   const lang = useLang()
   const [cfg, setCfg] = useTrainerConfig(def)
   const [mode, setMode] = useState<Mode | null>(null)
+  // пресет из ссылки (?variant=hide) — применяется один раз и сохраняется как настройка тренажёра
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (![...params.keys()].length) return
+    const patch: Config = {}
+    for (const sd of def.settings) {
+      const v = params.get(sd.key)
+      if (v == null) continue
+      patch[sd.key] = sd.type === 'number' ? Number(v) : sd.type === 'boolean' ? v === 'true' : v
+    }
+    if (Object.keys(patch).length) setCfg({ ...cfg, ...patch })
+    setParams({}, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   if (mode) return (
     <div>
       <div className="mb-2 flex items-center gap-2 text-sm"><button type="button" className="text-sky-500" onClick={() => setMode(null)}>← {tr(def.title, lang)}</button></div>

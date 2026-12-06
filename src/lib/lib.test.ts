@@ -145,3 +145,71 @@ describe('Хранилище и резервная копия', () => {
     expect(checkPack('questionnaire', { id: 'q', title: 'Q', options: ['Да'], items: [] })).not.toBeNull()
   })
 })
+
+import { rdoRating, rdoSchedule, rdoScore, timeSenseRating } from '../trainers/reactionTrainers'
+import { attemptsFor, isClosed, PILOT_STAGE1, PILOT_STAGE2, trainerLink } from '../pages/Pilot'
+import { checkDictation } from '../trainers/memoryTrainers'
+import type { RunResult as RR } from '../trainers/types'
+
+describe('РДО по экрану тренажёра', () => {
+  it('8 тренировочных + 30 зачётных, скорости из трёх классов', () => {
+    const s = rdoSchedule(7, 8, 30, 'mixed')
+    expect(s).toHaveLength(38)
+    expect(s.filter((t) => t.practice)).toHaveLength(8)
+    expect(s.slice(0, 8).every((t) => t.practice)).toBe(true)
+    for (const t of s) {
+      const r = { fast: [420, 560], medium: [600, 760], slow: [850, 1100] }[t.speed as 'fast']
+      expect(t.travelMs).toBeGreaterThanOrEqual(r[0]); expect(t.travelMs).toBeLessThanOrEqual(r[1])
+    }
+    expect(new Set(s.map((t) => t.speed)).size).toBe(3)
+    expect(rdoSchedule(1, 0, 50, '57r').every((t) => t.travelMs >= 800 && t.travelMs <= 1400)).toBe(true)
+  })
+  it('пороги: > 70 % отлично, 50–70 % норма, < 50 % слабо; балл согласован', () => {
+    expect(rdoRating(0.71)).toBe('excellent'); expect(rdoRating(0.7)).toBe('norm'); expect(rdoRating(0.5)).toBe('norm'); expect(rdoRating(0.49)).toBe('weak')
+    expect(rdoScore(0.5)).toBe(75); expect(rdoScore(0.7)).toBe(90); expect(rdoScore(1)).toBe(100); expect(rdoScore(0)).toBe(0)
+  })
+})
+
+describe('Чувство времени', () => {
+  it('для 15 с: < 1,0 отлично, 1,0–2,5 норма, > 2,5 слабо', () => {
+    expect(timeSenseRating(0.99, 15)).toBe('excellent'); expect(timeSenseRating(1.0, 15)).toBe('norm')
+    expect(timeSenseRating(2.5, 15)).toBe('norm'); expect(timeSenseRating(2.51, 15)).toBe('weak')
+    expect(timeSenseRating(0.6, 10)).toBe('excellent'); expect(timeSenseRating(0.7, 10)).toBe('norm')
+  })
+})
+
+describe('Пошаговая подготовка «Пилот»', () => {
+  const mk = (trainerId: string, rating: RR['rating'], config: RR['config'] = {}, mode: RR['mode'] = 'timed') => ({ id: Math.random().toString(), trainerId, rating, config, mode, seed: 1, startedAt: 1, durationMs: 1, total: 1, correct: 1, wrong: 0, missed: 0, accuracy: 1, score: 80, metrics: {} }) as RR
+  it('все связанные пункты ведут на существующие тренажёры и настройки', () => {
+    for (const i of [...PILOT_STAGE1, ...PILOT_STAGE2]) {
+      if (!i.trainerId) { expect(i.note).toBeTruthy(); continue }
+      const d = byId(i.trainerId)!
+      expect(d).toBeTruthy()
+      for (const [k, v] of Object.entries(i.preset ?? {})) {
+        const sd = d.settings.find((s) => s.key === k)!
+        expect(sd).toBeTruthy()
+        if (sd.type === 'select') expect(sd.options!.map((o) => o.value)).toContain(v)
+      }
+    }
+    expect(PILOT_STAGE1.every((i) => i.trainerId)).toBe(true)
+    expect(trainerLink(PILOT_STAGE2.find((i) => i.key === 'rdo-hide')!)).toBe('/t/rdo?variant=hide')
+  })
+  it('закрывает только зачётная попытка нужного варианта с оценкой не ниже нормы', () => {
+    const kct = PILOT_STAGE1.find((i) => i.key === 'kct')!
+    expect(isClosed(kct, [mk('kct', 'excellent', { variant: 'classic' }, 'familiar')])).toBe(false)
+    expect(isClosed(kct, [mk('kct', 'weak', { variant: 'classic' })])).toBe(false)
+    expect(isClosed(kct, [mk('kct', 'norm', { variant: 'black-asc' })])).toBe(false)
+    expect(isClosed(kct, [mk('kct', 'norm', { variant: 'classic' })])).toBe(true)
+    expect(isClosed(kct, [mk('kct', 'norm', {})])).toBe(true) // вариант по умолчанию — классический
+    expect(attemptsFor(PILOT_STAGE1[0], [mk('compasses', 'weak'), mk('compasses', 'norm')])).toHaveLength(2)
+  })
+})
+
+describe('Диктант по записи', () => {
+  it('сверка с ключом по порядку, ё = е, обратный порядок букв', () => {
+    const d = checkDictation(['ёлка', 'берег'], 'елка, берек')
+    expect(d.map((x) => x.ok)).toEqual([true, false])
+    expect(checkDictation(['берег'], 'гереб', true)[0].ok).toBe(true)
+    expect(checkDictation(['берег', 'город'], 'берег')[1].given).toBe('—')
+  })
+})

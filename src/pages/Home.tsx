@@ -25,8 +25,10 @@ export function Home() {
         <h1 className="text-2xl font-black sm:text-4xl">Подготовка к психологическому отбору в авиации</h1>
         <p className="mt-2 max-w-2xl text-muted">{TRAINERS.length} тренажёров внимания, памяти, пространственного мышления, логики, реакции и координации. Бесплатно, без регистрации, работает офлайн. Задания генерируются заново при каждом запуске.</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link to="/catalog"><Btn>Все тренажёры</Btn></Link>
+          <Link to="/pilot"><Btn>✈ Пошаговая подготовка: пилот</Btn></Link>
+          <Link to="/catalog"><Btn variant="ghost">Все тренажёры</Btn></Link>
           <Link to="/exam"><Btn variant="ghost">Пробный комплекс</Btn></Link>
+          <Link to="/plan"><Btn variant="ghost">План и календарь</Btn></Link>
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

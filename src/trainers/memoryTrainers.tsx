@@ -4,7 +4,7 @@ import { useTimer } from '../lib/hooks'
 import { createRng } from '../lib/rng'
 import { NOUNS, DICTATION_WORDS } from '../content/words'
 import { num, str, useGen } from './common'
-import { rateByScore, type DetailRow, type Outcome, type TrainerDef } from './types'
+import { rateByScore, type DetailRow, type Outcome, type TrainerDef, type TrainerRunProps } from './types'
 
 export const speechAvailable = () => typeof window !== 'undefined' && 'speechSynthesis' in window
 export function speak(text: string, rate = 1): Promise<void> {
@@ -208,14 +208,70 @@ export const dictation: TrainerDef = {
   instructions: [
     { ru: 'Синтезатор речи диктует пяти- и шестибуквенные слова в заданном темпе. Набирайте каждое слово и нажимайте Enter — диктовка не ждёт.' },
     { ru: 'Варианты по Руководству 57-р: Диктант-1 — обычные слова, 25 слов/мин; Диктант-2 — записывать буквы в обратном порядке, 25 слов/мин; Диктант-3 — обычные слова, 40 слов/мин.' },
-    { ru: 'Нужна клавиатура и звук. Ваши собственные аудиозаписи диктантов с ключами можно будет добавить через раздел «Материалы».' },
+    { ru: 'Источник «Запись»: звучит аудиозапись диктанта (файлы лежат в папке audio сайта). Пишите на бумаге или в поле ввода; если к записи приложен ключ — слова проверяются автоматически, иначе после записи вы сверяете текст сами (без автоматической оценки).' },
+    { ru: 'Источник «Синтез речи»: слова из встроенного словаря диктует голос браузера, проверка автоматическая. Нужна клавиатура и звук.' },
   ],
   criteria: [{ ru: 'Показатель — число верно записанных слов. Тренировочный балл = верно записанные / продиктованные. Ориентир: ≥ 90 % — отлично, ≥ 75 % — норма.' }],
   criteriaSource: 'order-57r', needsAudio: true, needsKeyboard: true,
-  settings: [{ key: 'variant', label: { ru: 'Вариант' }, type: 'select', default: '1', options: [{ value: '1', label: { ru: 'Диктант-1: 25 слов/мин' } }, { value: '2', label: { ru: 'Диктант-2: обратный порядок, 25 слов/мин' } }, { value: '3', label: { ru: 'Диктант-3: 40 слов/мин' } }] },
+  settings: [{ key: 'source', label: { ru: 'Источник' }, type: 'select', default: 'record', options: [{ value: 'record', label: { ru: 'Запись (аудиофайл)' } }, { value: 'synth', label: { ru: 'Синтез речи' } }] },
+    { key: 'variant', label: { ru: 'Вариант' }, type: 'select', default: '1', options: [{ value: '1', label: { ru: 'Диктант-1: 25 слов/мин' } }, { value: '2', label: { ru: 'Диктант-2: обратный порядок, 25 слов/мин' } }, { value: '3', label: { ru: 'Диктант-3: 40 слов/мин' } }] },
     { key: 'words', label: { ru: 'Слов' }, type: 'number', min: 10, max: 50, step: 5, default: 25 }],
   rate: (o) => rateByScore(o.score),
-  Run: ({ config, seed, onFinish }) => {
+  Run: (p) => (str(p.config, 'source', 'record') === 'record' ? <DictationRecord {...p} /> : <DictationSynth {...p} />),
+}
+
+/** Запись диктанта из public/audio/dictations.json */
+export interface DictationRecordEntry { variant: string; title: string; file: string; words?: string[]; reverse?: boolean }
+const normWord = (w: string) => w.trim().toLowerCase().replace(/ё/g, 'е')
+/** Сверка записанного с ключом по порядку слов. */
+export function checkDictation(key: string[], typed: string, reverse = false) {
+  const got = typed.split(/[\s,.;]+/).map(normWord).filter(Boolean)
+  return key.map((w, i) => { const exp = reverse ? [...normWord(w)].reverse().join('') : normWord(w); return { label: `${i + 1}. ${w}`, expected: exp, given: got[i] ?? '—', ok: got[i] === exp } })
+}
+function DictationRecord({ config, onFinish }: TrainerRunProps) {
+  const v = str(config, 'variant', '1')
+  const [entry, setEntry] = useState<DictationRecordEntry | null | undefined>(undefined)
+  const [text, setText] = useState('')
+  const [review, setReview] = useState(false)
+  const [synth, setSynth] = useState(false)
+  const t0 = useRef(performance.now())
+  const synthSeed = useRef(Date.now() >>> 0)
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}audio/dictations.json`).then((r) => (r.ok ? r.json() : [])).then((list: DictationRecordEntry[]) => setEntry(list.find((e) => e.variant === v) ?? null)).catch(() => setEntry(null))
+  }, [v])
+  if (synth) return <DictationSynth config={config} seed={synthSeed.current} mode="timed" onFinish={onFinish} />
+  if (entry === undefined) return <div className="text-center text-muted">Загрузка…</div>
+  if (entry === null) return (
+    <div className="mx-auto max-w-md space-y-3 text-center" data-testid="dict-no-record">
+      <p>Запись для варианта {v} ещё не добавлена на сайт.</p>
+      <Btn onClick={() => setSynth(true)}>Диктовать синтезом речи</Btn>
+    </div>
+  )
+  const finish = () => {
+    if (!entry.words?.length) { setReview(true); return }
+    const details = checkDictation(entry.words, text, entry.reverse ?? v === '2')
+    const correct = details.filter((d) => d.ok).length
+    const given = details.filter((d) => d.given !== '—').length
+    onFinish({ durationMs: performance.now() - t0.current, total: details.length, correct, wrong: given - correct, missed: details.length - given, accuracy: given ? correct / given : 0, score: Math.round((correct / details.length) * 100), metrics: {}, details })
+  }
+  return (
+    <div className="mx-auto max-w-xl space-y-3">
+      <div className="text-center font-bold">{entry.title}</div>
+      <audio controls preload="auto" src={`${import.meta.env.BASE_URL}audio/${entry.file}`} className="w-full" data-testid="dict-audio" />
+      {v === '2' && <div className="text-center text-sm text-amber-500">Записывайте каждое слово буквами в обратном порядке.</div>}
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} lang="ru" spellCheck={false} autoCapitalize="off" autoComplete="off"
+        placeholder="Пишите слова через пробел (или на бумаге)" className="w-full rounded-xl border border-line bg-card2 p-3 text-lg" readOnly={review} />
+      {review ? (
+        <div className="rounded-xl border border-line bg-card p-3 text-sm">
+          К этой записи нет ключа, поэтому автоматической оценки нет. Переслушайте запись и сверьте написанное сами.
+          <div className="mt-2"><Btn variant="ghost" onClick={() => { setReview(false); setText(''); t0.current = performance.now() }}>Написать ещё раз</Btn></div>
+        </div>
+      ) : <div className="text-center"><Btn onClick={finish} data-testid="dict-finish">Завершить</Btn></div>}
+    </div>
+  )
+}
+
+function DictationSynth({ config, seed, onFinish }: TrainerRunProps) {
     const v = str(config, 'variant', '1')
     const wpm = v === '3' ? 40 : 25
     const words = useGen(seed, (r) => r.sample(DICTATION_WORDS, num(config, 'words', 25)))
@@ -251,5 +307,4 @@ export const dictation: TrainerDef = {
         <Btn variant="ghost" onClick={finish}>Завершить</Btn>
       </div>
     )
-  },
 }

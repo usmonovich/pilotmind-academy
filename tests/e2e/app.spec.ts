@@ -59,7 +59,10 @@ test('компасы: верные и неверные ответы засчит
   await page.goto('./#/t/compasses')
   await page.locator('label:has-text("Количество заданий") input').fill('10')
   await page.getByTestId('start-timed').click()
-  for (let i = 0; i < 10; i++) await page.getByTestId('opt-0').click()
+  await expect(page.locator('[data-testid=compass-sheet] > div')).toHaveCount(10)
+  for (let i = 0; i < 10; i++) await page.getByTestId(`c${i}-opt-${i % 8}`).click()
+  await expect(page.getByTestId('progress')).toHaveText('10/10')
+  await page.getByTestId('sheet-finish').click()
   await expect(page.getByTestId('result')).toBeVisible()
   const rows = page.locator('[data-testid=result] tbody tr')
   await expect(rows).toHaveCount(10)
@@ -112,6 +115,57 @@ test('после первой загрузки работает офлайн', a
   await page.goto('./#/t/compasses')
   await expect(page.getByTestId('trainer-title')).toHaveText('Компасы')
   await page.getByTestId('start-timed').click()
-  await expect(page.getByTestId('opt-0')).toBeVisible()
+  await expect(page.getByTestId('c0-opt-0')).toBeVisible()
   await context.setOffline(false)
+})
+
+test('пошаговая подготовка «Пилот»: КЧТ закрывает пункт, резерв заблокирован, пресет варианта применяется', async ({ page }) => {
+  await page.goto('./#/pilot')
+  await expect(page.getByTestId('pilot-progress')).toHaveText('0 / 8 · 0%')
+  await expect(page.getByTestId('step-rdo-hide')).toContainText('Пока закрыт')
+  await expect(page.getByTestId('step-compasses2')).toContainText('Нет материалов')
+  await page.getByTestId('step-kct').click()
+  await expect(page.getByTestId('trainer-title')).toContainText('КЧТ')
+  await page.getByTestId('start-timed').click()
+  await solveSequence(page, kctSeq())
+  await expect(page.getByTestId('rating')).toHaveText('Отлично')
+  await page.goto('./#/pilot')
+  await expect(page.getByTestId('pilot-progress')).toHaveText('1 / 8 · 13%')
+  await expect(page.getByTestId('step-kct')).toContainText('Закрыт')
+  await expect(page.getByTestId('step-kct')).toContainText('1 попытка')
+  await page.goto('./#/t/rdo?variant=circle')
+  await expect(page.locator('label:has-text("Вариант") select')).toHaveValue('circle')
+})
+
+test('РДО: тренировочная серия не идёт в зачёт, итог по доле точных попаданий', async ({ page }) => {
+  await page.goto('./#/t/rdo')
+  await page.locator('label:has-text("Тренировочных попыток") input').fill('1')
+  await page.locator('label:has-text("Число попыток") input').fill('5')
+  await page.getByTestId('start-timed').click()
+  await expect(page.getByTestId('rdo-attempt')).toHaveText('Попытка 1 из 1')
+  await page.getByTestId('rdo-stop').dispatchEvent('pointerdown')
+  await page.waitForTimeout(250)
+  await page.getByTestId('rdo-stop').dispatchEvent('pointerdown') // остановка в тренировке — подсказка в мс
+  await expect(page.getByTestId('rdo-feedback')).toContainText('мс')
+  await expect(page.getByTestId('rdo-attempt')).toHaveText('Попытка 1 из 5', { timeout: 5000 })
+  await expect(page.getByTestId('result')).toBeVisible({ timeout: 30000 }) // без нажатий все 5 — промахи
+  await expect(page.getByTestId('rating')).toHaveText('Слабо')
+  await expect(page.locator('[data-testid=result] tbody tr')).toHaveCount(5)
+})
+
+test('чувство времени: видимый отсчёт в тренировке, затем зачёт вслепую', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('./#/t/time-sense')
+  await page.locator('label:has-text("Число попыток") input').fill('5')
+  await page.getByTestId('start-timed').click()
+  await page.getByTestId('time-practice').click()
+  await page.clock.runFor(3200)
+  await expect(page.getByTestId('time-count')).toHaveText('3')
+  await page.clock.runFor(12500)
+  for (let i = 0; i < 5; i++) {
+    await page.getByTestId('time-btn').click() // СТАРТ
+    await page.clock.runFor(15300)
+    await page.getByTestId('time-btn').click() // СТОП
+  }
+  await expect(page.getByTestId('rating')).toHaveText('Отлично')
 })

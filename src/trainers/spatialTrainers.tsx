@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { QuizRunner } from '../components/QuizRunner'
+import { CompassSheet } from './CompassSheet'
 import { AircraftIcon, AttitudeSvg, ClockSvg, CompassSvg, CubeNetSvg, CubeViewSvg, FlagSvg, GaugeLineIcon, GaugeSvg, PolySvg } from '../components/svg'
 import { countSetting, limit, num, str, timeSetting, useGen, worst } from './common'
 import { DIR_WORDS, DIRS, genClock, genCompass, genCube, genCutout, genDirection, genFlag, genHorizon, genScales, horizonKey, viewKey, type Bank, type Pitch } from './gen'
@@ -12,7 +13,7 @@ export const compasses: TrainerDef = {
   short: { ru: 'Определите направление стрелки по одной подписанной метке шкалы', en: 'Find the arrow direction from one labelled mark', uz: 'Bitta belgi bo‘yicha strelka yo‘nalishini aniqlang' },
   instructions: [
     { ru: 'На каждом компасе подписана только одна метка (например, «СВ»). Остальные направления нужно восстановить мысленно: по часовой стрелке они идут С → СВ → В → ЮВ → Ю → ЮЗ → З → СЗ с шагом 45°.', en: 'Only one mark is labelled. Directions go clockwise N → NE → E … with 45° steps.' },
-    { ru: 'Определите, куда указывает остриё стрелки, и нажмите соответствующую кнопку (или клавиши 1–8).', en: 'Pick the direction the arrow head points to (keys 1–8).' },
+    { ru: 'Определите, куда указывает остриё стрелки, и нажмите кнопку направления под этим компасом. Компасы стоят листом по два в ряд: отвечайте в любом порядке, ответ можно исправить до нажатия «Завершить». В режиме «по одному» — кнопки или клавиши 1–8.', en: 'Pick the direction under each compass (sheet of two per row), or one-by-one with keys 1–8.' },
     { ru: 'Пример: метка «СВ» стоит слева вверху, стрелка смотрит вправо вверх — это на 90° по часовой от метки, значит ответ «ЮВ».', en: 'Example: label NE at upper-left, arrow up-right = 90° clockwise → SE.' },
   ],
   criteria: [
@@ -21,7 +22,8 @@ export const compasses: TrainerDef = {
     { ru: 'По Руководству 57-р бланковый вариант: 50 компасов, 7 минут; распространённый тренировочный формат — 50 компасов за 5 минут.' },
   ],
   criteriaSource: 'aviaknow-public',
-  settings: [countSetting(50, 10, 100), timeSetting(300)],
+  settings: [countSetting(50, 10, 100), timeSetting(300),
+    { key: 'layout', label: { ru: 'Подача' }, type: 'select', default: 'sheet', options: [{ value: 'sheet', label: { ru: 'Листом: по 2 компаса в ряд' } }, { value: 'single', label: { ru: 'По одному' } }] }],
   timeKey: 'time',
   metricLabels: { speedS: { ru: 'Скорость S, комп/мин' } },
   rate: (o: Outcome, c) => {
@@ -37,10 +39,13 @@ export const compasses: TrainerDef = {
       const t = genCompass(rng)
       return { ...t, label: `${i + 1}`, options: DIRS.map((d) => ({ value: d, label: d })) }
     }))
+    const withSpeed = (o: Outcome) => onFinish({ ...o, metrics: { ...o.metrics, speedS: o.durationMs ? Math.round(((o.correct + o.wrong - o.wrong) / (o.durationMs / 1000)) * 60 * 10) / 10 : 0 } })
+    if (str(config, 'layout', 'sheet') === 'sheet')
+      return <CompassSheet items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 300))} onFinish={withSpeed} />
     return (
       <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 300))} input="choice" optionsCols={4}
         render={(t) => <CompassSvg {...t} />} keyHint="1–8: С СВ В ЮВ Ю ЮЗ З СЗ"
-        onFinish={(o) => onFinish({ ...o, metrics: { ...o.metrics, speedS: o.durationMs ? Math.round((((o.correct + o.wrong) - o.wrong) / (o.durationMs / 1000)) * 60 * 10) / 10 : 0 } })}
+        onFinish={withSpeed}
         score={(c, total) => Math.round((c / total) * 100)} />
     )
   },
