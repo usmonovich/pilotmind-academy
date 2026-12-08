@@ -36,10 +36,13 @@ export interface Gauge {
   pointerTick: number
 }
 export const DIVISIONS = [0.2, 0.5, 1, 2, 3, 4, 5, 10] as const
+/** Шкала — 10 делений в каждую сторону от нуля; конец шкалы не больше 20 → цена деления не больше 2. */
+export const SCALE_MAX = 20
+export const SCALE_DIVS = DIVISIONS.filter((d) => d * 10 <= SCALE_MAX).length
 export const round1 = (x: number) => Math.round(x * 100) / 100
 export const gaugeValue = (g: Gauge) => round1(g.pointerTick * g.division)
 export const gaugeLabel = (g: Gauge) => round1(g.labelTick * g.division)
-export function genGauge(rng: Rng, maxDiv: number = DIVISIONS.length): Gauge {
+export function genGauge(rng: Rng, maxDiv: number = SCALE_DIVS): Gauge {
   const division = rng.pick(DIVISIONS.slice(0, maxDiv))
   // подпись — целое число, чтобы её можно было прочитать
   const ticks = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((k) => Number.isInteger(round1(k * division)) && k >= 2)
@@ -54,7 +57,7 @@ export const GAUGE_LINES: number[][] = [
   [0, 1], [1, 2], [3, 4], [4, 5], [6, 7], [7, 8], [0, 3], [3, 6], [1, 4], [4, 7], [2, 5], [5, 8], [0, 4], [4, 8], [2, 4], [4, 6],
 ]
 export interface ScalesBoard { gauges: Gauge[]; tasks: { cells: number[]; reversed: boolean; answer: string }[] }
-export function genScales(rng: Rng, count = 10, maxDiv: number = DIVISIONS.length): ScalesBoard {
+export function genScales(rng: Rng, count = 10, maxDiv: number = SCALE_DIVS): ScalesBoard {
   const gauges = Array.from({ length: 9 }, () => genGauge(rng, maxDiv))
   const lines = rng.shuffle(GAUGE_LINES).slice(0, count)
   while (lines.length < count) lines.push(rng.pick(GAUGE_LINES))

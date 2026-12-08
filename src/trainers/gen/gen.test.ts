@@ -58,6 +58,10 @@ describe('Шкалы', () => {
         expect(gaugeLabel(g) / g.labelTick).toBeCloseTo(g.division)
         expect(Math.abs(g.pointerTick)).toBeLessThanOrEqual(10)
         expect(g.pointerTick).not.toBe(0)
+        // весь диапазон шкалы (10 делений от нуля) — не больше 20
+        expect(g.division * 10).toBeLessThanOrEqual(20)
+        expect(Math.abs(gaugeLabel(g))).toBeLessThanOrEqual(20)
+        expect(Math.abs(gaugeValue(g))).toBeLessThanOrEqual(20)
       }
       for (const t of b.tasks) {
         const sum = t.cells.reduce((a, i) => a + b.gauges[i].pointerTick * b.gauges[i].division, 0)

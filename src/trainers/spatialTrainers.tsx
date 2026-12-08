@@ -4,7 +4,7 @@ import { QuizRunner } from '../components/QuizRunner'
 import { CompassSheet } from './CompassSheet'
 import { AircraftIcon, AttitudeSvg, ClockSvg, CompassSvg, CubeNetSvg, CubeViewSvg, FlagSvg, GaugeLineIcon, GaugeSvg, PolySvg } from '../components/svg'
 import { countSetting, limit, num, str, timeSetting, useGen, worst } from './common'
-import { DIR_WORDS, DIRS, genClock, genCompass, genCube, genCutout, genDirection, genFlag, genHorizon, genScales, horizonKey, viewKey, type Bank, type Pitch } from './gen'
+import { DIR_WORDS, DIRS, SCALE_DIVS, genClock, genCompass, genCube, genCutout, genDirection, genFlag, genHorizon, genScales, horizonKey, viewKey, type Bank, type Pitch } from './gen'
 import { rateByScore, type Outcome, type Rating, type TrainerDef } from './types'
 
 /* ═════ Компасы ═════ */
@@ -69,7 +69,7 @@ export const scales: TrainerDef = {
   ],
   criteriaSource: 'aviaknow-public',
   settings: [countSetting(10, 5, 24), timeSetting(360),
-    { key: 'difficulty', label: { ru: 'Цены деления' }, type: 'select', default: 'all', options: [{ value: 'easy', label: { ru: 'Простые (0,2–2)' } }, { value: 'all', label: { ru: 'Все (0,2–10)' } }] }],
+    { key: 'difficulty', label: { ru: 'Цены деления' }, type: 'select', default: 'all', options: [{ value: 'easy', label: { ru: 'Простые (0,2–1), шкала до 10' } }, { value: 'all', label: { ru: 'Все (0,2–2), шкала до 20' } }] }],
   timeKey: 'time',
   rate: (o, c) => {
     const count = num(c, 'count', 10)
@@ -77,7 +77,7 @@ export const scales: TrainerDef = {
     return o.wrong <= 1 ? 'excellent' : 'norm'
   },
   Run: ({ config, seed, mode, onFinish }) => {
-    const board = useGen(seed, (rng) => genScales(rng, num(config, 'count', 10), str(config, 'difficulty', 'all') === 'easy' ? 4 : 8))
+    const board = useGen(seed, (rng) => genScales(rng, num(config, 'count', 10), str(config, 'difficulty', 'all') === 'easy' ? 3 : SCALE_DIVS))
     const items = board.tasks.map((t, i) => ({ ...t, label: x('{0}: приборы {1}', i + 1, t.cells.map((c) => c + 1).join('+')) }))
     return (
       <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 360))} input="number" allowBack onFinish={onFinish}
