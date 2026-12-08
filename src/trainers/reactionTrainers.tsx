@@ -22,7 +22,7 @@ export function beep(freq = 1000, ms = 150) {
 
 /* ═════ Общий цикл реакции ═════ */
 type Stim = { kind: number }
-function ReactionLoop({ seed, trials, choices, audio, onFinish }: { seed: number; trials: number; choices: number; audio?: boolean; onFinish: (o: Outcome) => void }) {
+function ReactionLoop({ seed, trials, choices, audio, windowMs = 2000, onFinish }: { seed: number; trials: number; choices: number; audio?: boolean; windowMs?: number; onFinish: (o: Outcome) => void }) {
   const rng = useRef(createRng(seed))
   const [i, setI] = useState(0)
   const [phase, setPhase] = useState<'ready' | 'wait' | 'go' | 'fb'>('ready')
@@ -39,10 +39,10 @@ function ReactionLoop({ seed, trials, choices, audio, onFinish }: { seed: number
       const kind = rng.current.int(0, choices - 1)
       setStim({ kind }); setPhase('go'); goAt.current = performance.now()
       if (audio) beep(800 + kind * 400)
-      to.current = setTimeout(() => respRef.current(-1, true), 2000)
+      to.current = setTimeout(() => respRef.current(-1, true), windowMs)
     }, fore)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [choices, audio])
+  }, [choices, audio, windowMs])
   const next = (n: number) => {
     setPhase('fb')
     setTimeout(() => {
@@ -62,46 +62,46 @@ function ReactionLoop({ seed, trials, choices, audio, onFinish }: { seed: number
     if (phase === 'wait' && !timeout) {
       clearTimeout(to.current)
       rec.current.push({ rt: null, ok: false, early: true })
-      setMsg('Фальстарт!')
+      setMsg(tx('Фальстарт!'))
       return next(i + 1)
     }
     if (phase !== 'go' && !timeout) return
     clearTimeout(to.current)
-    if (timeout) { rec.current.push({ rt: null, ok: false, early: false }); setMsg('Нет ответа'); return next(i + 1) }
+    if (timeout) { rec.current.push({ rt: null, ok: false, early: false }); setMsg(tx('Нет ответа')); return next(i + 1) }
     const rt = performance.now() - goAt.current
     const ok = choices === 1 || choice === stim.kind
     rec.current.push({ rt, ok, early: false })
-    setMsg(ok ? `${Math.round(rt)} мс` : 'Ошибка выбора')
+    setMsg(ok ? tx('{0} мс', Math.round(rt)) : tx('Ошибка выбора'))
     next(i + 1)
   }
   const respRef = useRef(respond); respRef.current = respond
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.repeat) return
-      const map: Record<string, number> = choices === 1 ? { ' ': 0, Enter: 0 } : { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, '1': 0, '2': 1, '3': 2 }
+      const map: Record<string, number> = choices === 1 ? { ' ': 0, Enter: 0 } : (choices === 4 ? { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, ArrowUp: 3, '1': 0, '2': 1, '3': 2, '4': 3 } : choices === 2 ? { ArrowLeft: 0, ArrowRight: 1, '1': 0, '2': 1 } : { ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2, '1': 0, '2': 1, '3': 2 }) as Record<string, number>
       if (e.key in map) { e.preventDefault(); respRef.current(map[e.key]) }
     }
     window.addEventListener('keydown', h)
     return () => { window.removeEventListener('keydown', h); clearTimeout(to.current) }
   }, [choices])
-  const COL = ['#ef4444', '#22c55e', '#3b82f6']
+  const COL = ['#ef4444', '#22c55e', '#3b82f6', '#eab308'].slice(0, Math.max(1, choices))
   return (
     <div>
       <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={`${Math.min(i + 1, trials)}/${trials}`} />
       {phase === 'ready' ? (
-        <div className="text-center"><Btn className="!px-10 !py-4 text-lg" onClick={startTrial} data-testid="ready">Готов</Btn></div>
+        <div className="text-center"><Btn className="!px-10 !py-4 text-lg" onClick={startTrial} data-testid="ready">{tx('Готов')}</Btn></div>
       ) : (
         <div className="flex flex-col items-center gap-4">
           <button type="button" data-testid="react-area" onPointerDown={() => choices === 1 && respond(0)}
             className="grid h-64 w-full max-w-md place-items-center rounded-3xl border border-line select-none" style={{ background: 'var(--stim-paper)', touchAction: 'manipulation' }}>
-            {phase === 'go' && !audio && <span className="block h-32 w-32 rounded-full" style={{ background: choices === 1 ? '#22c55e' : COL[stim.kind], marginLeft: choices === 3 ? `${(stim.kind - 1) * 140}px` : 0 }} />}
+            {phase === 'go' && !audio && <span className="block h-32 w-32 rounded-full" style={{ background: choices === 1 ? '#22c55e' : COL[stim.kind], marginLeft: choices > 1 ? `${(stim.kind - (choices - 1) / 2) * (choices === 4 ? 70 : 110)}px` : 0 }} />}
             {phase === 'go' && audio && <span className="text-xl text-slate-500">♪</span>}
-            {phase === 'wait' && <span className="text-slate-500">ждите сигнал…</span>}
+            {phase === 'wait' && <span className="text-slate-500">{tx('ждите сигнал…')}</span>}
             {phase === 'fb' && <span className="text-2xl font-bold text-slate-700">{msg}</span>}
           </button>
-          {choices === 3 && (
-            <div className="grid w-full max-w-md grid-cols-3 gap-2">
-              {COL.map((c, k) => <button key={k} type="button" onPointerDown={() => respond(k)} className="h-16 rounded-xl border border-line" style={{ background: c }} aria-label={`Ответ ${k + 1}`} />)}
+          {choices > 1 && (
+            <div className="grid w-full max-w-md gap-2" style={{ gridTemplateColumns: `repeat(${choices}, 1fr)` }}>
+              {COL.map((c, k) => <button key={k} type="button" onPointerDown={() => respond(k)} className="h-16 rounded-xl border border-line" style={{ background: c }} aria-label={tx('Ответ {0}', k + 1)} />)}
             </div>
           )}
         </div>
@@ -110,6 +110,7 @@ function ReactionLoop({ seed, trials, choices, audio, onFinish }: { seed: number
   )
 }
 const rtLabels = { medianMs: { ru: 'Медиана, мс' }, meanMs: { ru: 'Среднее, мс' }, sdMs: { ru: 'Разброс (σ), мс' }, falseStarts: { ru: 'Фальстарты' } }
+const windowSetting = { key: 'window', label: { ru: 'Окно ответа, мс', uz: 'Javob oynasi, ms', en: 'Response window, ms' }, type: 'number' as const, min: 400, max: 3000, step: 100, default: 2000 }
 const trialsSetting = (d: number) => ({ key: 'trials', label: { ru: 'Число попыток' }, type: 'number' as const, min: 5, max: 100, step: 5, default: d })
 
 export const simpleReaction: TrainerDef = {
@@ -119,9 +120,9 @@ export const simpleReaction: TrainerDef = {
   instructions: [{ ru: 'Нажмите «Готов». Через случайную паузу появится зелёный круг — сразу нажмите на поле (или пробел). Нажатие до сигнала — фальстарт.' }],
   criteria: [{ ru: 'Тренировочный ориентир по медиане времени: ≤ 250 мс — отлично, ≤ 320 мс — норма. Результат зависит от устройства: у сенсорных экранов задержка выше.' }],
   criteriaSource: 'platform', needsKeyboard: false,
-  settings: [trialsSetting(20)], metricLabels: rtLabels,
+  settings: [trialsSetting(20), windowSetting], metricLabels: rtLabels,
   rate: (o) => (o.wrong > o.total * 0.15 ? 'weak' : rateBy(o.metrics.medianMs || 9999, 250, 320)),
-  Run: ({ config, seed, onFinish }) => <ReactionLoop seed={seed} trials={num(config, 'trials', 20)} choices={1} onFinish={(o) => onFinish({ ...o, score: Math.round(scoreByTime(o.metrics.medianMs || 9999, 250, 320) * o.accuracy) })} />,
+  Run: ({ config, seed, onFinish }) => <ReactionLoop seed={seed} trials={num(config, 'trials', 20)} windowMs={num(config, 'window', 2000)} choices={1} onFinish={(o) => onFinish({ ...o, score: Math.round(scoreByTime(o.metrics.medianMs || 9999, 250, 320) * o.accuracy) })} />,
 }
 export const choiceReaction: TrainerDef = {
   id: 'choice-reaction', category: 'reaction',
@@ -130,9 +131,9 @@ export const choiceReaction: TrainerDef = {
   instructions: [{ ru: 'Появляется красный, зелёный или синий круг. Нажмите кнопку того же цвета (клавиши ← ↓ → или 1 2 3) как можно быстрее и без ошибок.' }],
   criteria: [{ ru: 'Тренировочный ориентир по медиане: ≤ 450 мс — отлично, ≤ 600 мс — норма; ошибок выбора не более 10 %.' }],
   criteriaSource: 'platform',
-  settings: [trialsSetting(30)], metricLabels: rtLabels,
+  settings: [trialsSetting(30), windowSetting, { key: 'choices', label: { ru: 'Число сигналов (цветов)', uz: 'Signallar (ranglar) soni', en: 'Number of signals' }, type: 'number', min: 2, max: 4, step: 1, default: 3 }], metricLabels: rtLabels,
   rate: (o) => (o.wrong > o.total * 0.1 ? 'weak' : rateBy(o.metrics.medianMs || 9999, 450, 600)),
-  Run: ({ config, seed, onFinish }) => <ReactionLoop seed={seed} trials={num(config, 'trials', 30)} choices={3} onFinish={(o) => onFinish({ ...o, score: Math.round(scoreByTime(o.metrics.medianMs || 9999, 450, 600) * o.accuracy) })} />,
+  Run: ({ config, seed, onFinish }) => <ReactionLoop seed={seed} trials={num(config, 'trials', 30)} windowMs={num(config, 'window', 2000)} choices={num(config, 'choices', 3)} onFinish={(o) => onFinish({ ...o, score: Math.round(scoreByTime(o.metrics.medianMs || 9999, 450, 600) * o.accuracy) })} />,
 }
 export const auditoryReaction: TrainerDef = {
   id: 'auditory-reaction', category: 'reaction',

@@ -71,9 +71,9 @@ export const figureMemory: TrainerDef = {
     }
     return (
       <div>
-        <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={`Раунд ${ri + 1}/${rounds.length}`} />
+        <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={x('Раунд {0}/{1}', ri + 1, rounds.length)} />
         <div className="flex flex-col items-center gap-3">
-          <div className="text-sm text-muted">{phase === 'show' ? 'Запоминайте…' : 'Восстановите расположение'}</div>
+          <div className="text-sm text-muted">{phase === 'show' ? x('Запоминайте…') : x('Восстановите расположение')}</div>
           <div className="grid gap-1 rounded-xl p-1" style={{ gridTemplateColumns: `repeat(${R.size}, 3.5rem)`, background: 'var(--stim-paper)' }}>
             {Array.from({ length: R.size * R.size }, (_, c) => {
               const it = phase === 'show' ? R.items.find((x) => x.cell === c)?.fig : placed[c]
@@ -85,7 +85,7 @@ export const figureMemory: TrainerDef = {
           {phase === 'recall' && (
             <>
               <div className="flex gap-2">{FIG.map((f, k) => <button key={k} type="button" onClick={() => setBrush(k)} className={`grid h-12 w-12 place-items-center rounded-xl border-2 text-2xl ${brush === k ? 'border-sky-500' : 'border-line'}`} style={{ color: FIG_COL[k] }}>{f}</button>)}</div>
-              <Btn onClick={submit} data-testid="submit-round">Готово</Btn>
+              <Btn onClick={submit} data-testid="submit-round">{x('Готово')}</Btn>
             </>
           )}
         </div>
@@ -130,11 +130,11 @@ function DigitSpan({ seed, trials, audio, onFinish, backwards }: { seed: number;
   }
   return (
     <div>
-      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={`${k + 1}/${trials} · длина ${len}`} />
+      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={x('{0}/{1} · длина {2}', k + 1, trials, len)} />
       <div className="mx-auto flex max-w-sm flex-col items-center gap-4">
-        {phase === 'ready' && <Btn className="!px-10 !py-4" onClick={play} data-testid="play">{audio ? 'Слушать' : 'Показать'} ряд из {len} цифр</Btn>}
+        {phase === 'ready' && <Btn className="!px-10 !py-4" onClick={play} data-testid="play">{audio ? x('Слушать ряд из {0} цифр', len) : x('Показать ряд из {0} цифр', len)}</Btn>}
         {phase === 'show' && <div className="grid h-40 w-40 place-items-center rounded-3xl text-7xl font-bold" style={{ background: 'var(--stim-paper)', color: 'var(--stim-ink)' }}>{shown === -1 ? '♪' : shown ?? ''}</div>}
-        {phase === 'input' && <><div className="text-muted">Введите цифры {backwards ? 'в обратном порядке' : 'по порядку'}</div><NumPad value={typed} onChange={setTyped} onSubmit={submit} allowNeg={false} allowDot={false} /></>}
+        {phase === 'input' && <><div className="text-muted">{backwards ? x('Введите цифры в обратном порядке') : x('Введите цифры по порядку')}</div><NumPad value={typed} onChange={setTyped} onSubmit={submit} allowNeg={false} allowDot={false} /></>}
       </div>
     </div>
   )
@@ -160,7 +160,7 @@ export const auditoryMemory: TrainerDef = {
   settings: digitMemory.settings, metricLabels: digitMemory.metricLabels, rate: digitMemory.rate,
   Run: ({ config, seed, onFinish }) => speechAvailable()
     ? <DigitSpan seed={seed} trials={num(config, 'trials', 12)} audio backwards={str(config, 'order', 'forward') === 'backward'} onFinish={onFinish} />
-    : <div className="text-center text-rose-400">Синтез речи недоступен в этом браузере.</div>,
+    : <div className="text-center text-rose-400">{x('Синтез речи недоступен в этом браузере.')}</div>,
 }
 
 /* ═════ Запоминание слов ═════ */
@@ -193,9 +193,9 @@ export const wordMemory: TrainerDef = {
       </div>
     ) : (
       <div className="mx-auto max-w-xl space-y-3">
-        <div className="text-center text-muted">Отметьте слова, которые были в списке</div>
+        <div className="text-center text-muted">{x('Отметьте слова, которые были в списке')}</div>
         <div className="flex flex-wrap justify-center gap-2">{all.map((w) => <button key={w} type="button" onClick={() => setSel((s) => { const x = new Set(s); if (x.has(w)) x.delete(w); else x.add(w); return x })} className={`rounded-xl border px-3 py-2 ${sel.has(w) ? 'border-sky-500 bg-sky-600 text-white' : 'border-line bg-card2'}`}>{w}</button>)}</div>
-        <div className="text-center"><Btn onClick={finish} data-testid="finish-words">Готово</Btn></div>
+        <div className="text-center"><Btn onClick={finish} data-testid="finish-words">{x('Готово')}</Btn></div>
       </div>
     )
   },

@@ -26,6 +26,8 @@ export function Home() {
         <p className="mt-2 max-w-2xl text-muted">{x('{0} тренажёров внимания, памяти, пространственного мышления, логики, реакции и координации. Бесплатно, без регистрации, работает офлайн. Задания генерируются заново при каждом запуске.', TRAINERS.length)}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link to="/pilot"><Btn>{x('✈ Пошаговая подготовка: пилот')}</Btn></Link>
+          <Link to="/abilities"><Btn variant="ghost" data-testid="home-abilities">{x('20 способностей')}</Btn></Link>
+          <Link to="/workout"><Btn variant="ghost">{x('Комплексная тренировка 30 / 60 / 90 мин')}</Btn></Link>
           <Link to="/catalog"><Btn variant="ghost">{x('Все тренажёры')}</Btn></Link>
           <Link to="/exam"><Btn variant="ghost">{x('Пробный комплекс')}</Btn></Link>
           <Link to="/plan"><Btn variant="ghost">{x('План и календарь')}</Btn></Link>

@@ -1,3 +1,4 @@
+import { decision, distractor, dualTask, nback, orientation, rotation } from './abilityTrainers'
 import { bourdon, dualAttention, kct, landolt, schulte, sorting, stroop, switching, tangle } from './attentionTrainers'
 import { maze, multitask, tracking } from './coordTrainers'
 import { arithmetic, coding, matrices, oddWord, patterns, quantitative, series } from './logicTrainers'
@@ -15,6 +16,7 @@ export const TRAINERS: TrainerDef[] = [
   arithmetic,
   rdo, simpleReaction, choiceReaction, auditoryReaction, timeSense,
   maze, tracking, multitask,
+  nback, rotation, orientation, decision, distractor, dualTask,
   questionnaire,
 ]
 export const byId = (id: string) => TRAINERS.find((t) => t.id === id)

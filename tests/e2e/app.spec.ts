@@ -99,7 +99,7 @@ test('экспорт резервной копии скачивает JSON', asy
 })
 
 test('нет горизонтальной прокрутки на ключевых страницах', async ({ page }) => {
-  for (const r of ['', '#/catalog', '#/exam', '#/stats', '#/plan', '#/t/scales', '#/t/kct', '#/t/landolt', '#/t/clocks', '#/settings', '#/materials', '#/psy']) {
+  for (const r of ['', '#/catalog', '#/exam', '#/stats', '#/plan', '#/t/scales', '#/t/kct', '#/t/landolt', '#/t/clocks', '#/settings', '#/materials', '#/psy', '#/abilities', '#/workout', '#/t/nback', '#/t/rotation', '#/t/orientation', '#/t/decision', '#/t/distractor', '#/t/dual-task']) {
     await page.goto('./' + r)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(over, r).toBeLessThanOrEqual(1)
@@ -195,7 +195,7 @@ test('узбекский: все страницы и описания трена
   // допустимо: метки внутри заданий (стороны света на компасе, А/Б/В, пример слова, надписи кнопок тренажёра) и название языка
   const allowed = new Set(['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ', 'А', 'Б', 'Д', 'П', 'О', 'окно', 'СТАРТ', 'СТОП', 'Русский'])
   const bad: Record<string, string[]> = {}
-  for (const r of ['', 'pilot', 'catalog', 'exam', 'stats', 'plan', 'settings', 'materials', 'about', 'history', 'psy', ...ids.map((i) => `t/${i}`)]) {
+  for (const r of ['', 'pilot', 'catalog', 'exam', 'stats', 'plan', 'settings', 'materials', 'about', 'history', 'psy', 'abilities', 'workout', ...ids.map((i) => `t/${i}`)]) {
     await page.goto(`./#/${r}`)
     await expect(page.locator('main')).not.toBeEmpty()
     const text = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('option')].map((o) => o.textContent).join(' '))
@@ -269,4 +269,126 @@ test('опросник на узбекском: экран вопроса и р�
   await page.getByTestId('psy-finish').click()
   await expect(page.getByTestId('scale-chart')).toBeVisible()
   expect(await cyr()).toEqual([])
+})
+
+/* ═════ 20 способностей, новые тренажёры, комплексная тренировка ═════ */
+test('20 способностей: список, переход по уровню применяет пресет, уровень меняется кнопкой', async ({ page }) => {
+  await page.goto('./#/abilities')
+  await expect(page.locator('[data-testid=abilities-list] > div')).toHaveCount(20)
+  await page.getByTestId('ability-working-memory-l2').click()
+  await expect(page.getByTestId('trainer-title')).toContainText('n-back')
+  await expect(page.getByTestId('level-2')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('level-3').click()
+  await expect(page.getByTestId('level-3')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('progress-empty')).toBeVisible()
+})
+
+async function finishAndCheckHistory(page: Page, id: string) {
+  await expect(page.getByTestId('result')).toBeVisible({ timeout: 40000 })
+  await page.goto('./#/catalog'); await page.goto(`./#/t/${id}`)
+  await expect(page.getByTestId('trainer-progress')).toBeVisible()
+  await expect(page.locator('[data-testid=trainer-history] tbody tr')).toHaveCount(1)
+}
+
+test('оперативная память (n-back): серия проходит до результата, результат попадает в историю', async ({ page }) => {
+  const errs = errorsOf(page)
+  await page.goto('./#/t/nback?count=15&isi=1200')
+  await page.getByTestId('start-timed').click()
+  for (let i = 0; i < 4; i++) { await page.waitForTimeout(2000); await page.keyboard.press('Space') }
+  await finishAndCheckHistory(page, 'nback')
+  expect(errs).toEqual([])
+})
+
+test('мысленное вращение, ориентация и решения: проходятся с клавиатуры и мышью', async ({ page }) => {
+  const errs = errorsOf(page)
+  await page.goto('./#/t/rotation?count=8')
+  await page.getByTestId('start-timed').click()
+  for (let i = 0; i < 4; i++) await page.getByTestId('rot-same').click()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await finishAndCheckHistory(page, 'rotation')
+
+  await page.goto('./#/t/orientation?count=8')
+  await page.getByTestId('start-timed').click()
+  for (let i = 0; i < 8; i++) { await page.keyboard.press(i % 2 ? 'ArrowUp' : 'ArrowLeft'); await page.waitForTimeout(800) }
+  await finishAndCheckHistory(page, 'orientation')
+
+  await page.goto('./#/t/decision?count=8&deadline=1500')
+  await page.getByTestId('start-timed').click()
+  await expect(page.getByTestId('decision-card')).toBeVisible()
+  for (let i = 0; i < 3; i++) { await page.getByTestId('decision-go').click(); await page.waitForTimeout(900) }
+  await finishAndCheckHistory(page, 'decision') // остальные — по истечении времени
+  await page.getByRole('link', { name: /\d{2}\.\d{2}\.\d{4}/ }).first().click()
+  await expect(page.getByTestId('result')).toContainText(/1500/)
+  expect(errs).toEqual([])
+})
+
+test('внимание при помехах и двойная задача', async ({ page }) => {
+  const errs = errorsOf(page)
+  await page.goto('./#/t/distractor?count=30&isi=700&level=2')
+  await page.getByTestId('start-timed').click()
+  await expect(page.getByTestId('cpt-box')).toBeVisible()
+  for (let i = 0; i < 5; i++) { await page.waitForTimeout(1500); await page.getByTestId('cpt-press').click() }
+  await finishAndCheckHistory(page, 'distractor')
+
+  await page.goto('./#/t/dual-task?time=30')
+  await page.getByTestId('start-timed').click()
+  await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(600); await page.keyboard.up('ArrowLeft')
+  await page.keyboard.press('Space')
+  await page.getByTestId('dual-hit').click()
+  await page.getByTestId('finish').click()
+  await finishAndCheckHistory(page, 'dual-task')
+  expect(errs).toEqual([])
+})
+
+test('сложная реакция: уровень 3 — четыре сигнала и короткое окно ответа', async ({ page }) => {
+  await page.goto('./#/t/choice-reaction?level=3')
+  await expect(page.getByTestId('level-3')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('start-timed').click()
+  await page.getByTestId('ready').click()
+  await expect(page.getByRole('button', { name: /4/ })).toHaveCount(1)
+})
+
+test('комплексная тренировка: план 30/60/90, пропуск, продолжение после перезагрузки и итог', async ({ page }) => {
+  const errs = errorsOf(page)
+  await page.goto('./#/workout')
+  for (const m of ['30', '60', '90']) {
+    await page.getByRole('button', { name: new RegExp(`^${m} мин$`) }).click()
+    await expect(page.getByTestId('workout-plan')).toContainText(/≈ \d+ мин/)
+  }
+  await page.getByRole('button', { name: /^30 мин$/ }).click()
+  const n = await page.locator('[data-testid=workout-plan] li').count()
+  expect(n).toBeGreaterThan(8)
+  await page.getByTestId('workout-start').click()
+  await expect(page.getByTestId('workout-step')).toBeVisible()
+  await expect(page.getByTestId('workout-clock')).toContainText('/ 30:00')
+  await page.getByTestId('workout-skip').click()
+  await page.reload()
+  await page.getByTestId('workout-continue').click()
+  await expect(page.getByText(`Задание 2 из ${n}`)).toBeVisible()
+  await page.getByTestId('workout-stop').click()
+  await expect(page.getByTestId('workout-summary')).toBeVisible()
+  await expect(page.getByTestId('workout-summary')).toContainText('ВЛЭК')
+  await page.getByTestId('workout-new').click()
+  await expect(page.getByTestId('workout-start')).toBeVisible()
+  expect(errs).toEqual([])
+})
+
+test('узбекский: экраны прохождения тренажёров 20 способностей без русского текста интерфейса', async ({ page }) => {
+  test.setTimeout(240000)
+  await page.goto('./')
+  await page.getByLabel('Язык').selectOption('uz')
+  // допускаются отдельные буквы-стимулы (корректурная проба), стороны света на заданиях
+  const allowed = new Set(['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ'])
+  const ids = ['landolt', 'dual-attention', 'switching', 'schulte', 'bourdon', 'figure-memory', 'auditory-memory', 'nback', 'cubes', 'simple-reaction', 'choice-reaction', 'tracking', 'arithmetic', 'series', 'multitask', 'rotation', 'orientation', 'decision', 'distractor', 'dual-task']
+  const bad: Record<string, string[]> = {}
+  for (const id of ids) {
+    await page.goto('./#/catalog'); await page.goto(`./#/t/${id}`)
+    await page.getByTestId('start-timed').click()
+    await page.waitForTimeout(1300)
+    if (await page.getByTestId('ready').isVisible().catch(() => false)) { await page.getByTestId('ready').click(); await page.waitForTimeout(300) }
+    const text = await page.locator('main').innerText()
+    const words = [...new Set(text.match(/[А-Яа-яЁё][А-Яа-яЁё-]*/g) ?? [])].filter((w) => w.length > 1 && !allowed.has(w))
+    if (words.length) bad[id] = words
+  }
+  expect(bad).toEqual({})
 })

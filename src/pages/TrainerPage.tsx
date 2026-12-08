@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ResultView } from '../components/ResultView'
+import { TrainerProgress } from '../components/TrainerProgress'
+import { abilityOfTrainer, detectLevel, levelConfig, type Level } from '../content/abilities'
 import { Btn, Card } from '../components/ui'
 import { useLocalStorage } from '../lib/hooks'
 import { tr, useLang, useT, x } from '../lib/i18n'
@@ -50,11 +52,16 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
   const lang = useLang()
   const [cfg, setCfg] = useTrainerConfig(def)
   const [mode, setMode] = useState<Mode | null>(null)
+  const ability = abilityOfTrainer(def.id)
+  const level = ability ? detectLevel(ability, cfg) : null
   // пресет из ссылки (?variant=hide) — применяется один раз и сохраняется как настройка тренажёра
   const [params, setParams] = useSearchParams()
   useEffect(() => {
     if (![...params.keys()].length) return
-    const patch: Config = {}
+    const ab = abilityOfTrainer(def.id)
+    const lv = Number(params.get('level'))
+    // ?level=N применяет готовый уровень способности; остальные параметры ссылки накладываются поверх
+    const patch: Config = ab && [1, 2, 3].includes(lv) ? levelConfig(ab, lv as Level) : {}
     for (const sd of def.settings) {
       const v = params.get(sd.key)
       if (v == null) continue
@@ -92,10 +99,23 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
         <ul className="list-disc space-y-1 pl-5 text-sm">{def.criteria.map((c, i) => <li key={i}>{tr(c, lang)}</li>)}</ul>
         <div className="mt-2 text-xs text-muted">{x('Источник')}: {tr(sourceNames[def.criteriaSource], lang)}</div>
       </Card>
+      {ability && (
+        <Card data-testid="levels">
+          <h2 className="mb-2 font-semibold">{x('Уровень сложности')}</h2>
+          <div className="grid grid-cols-3 gap-2">{([1, 2, 3] as Level[]).map((l) => (
+            <button key={l} type="button" onClick={() => setCfg({ ...cfg, ...levelConfig(ability, l) })} data-testid={`level-${l}`} aria-pressed={level === l}
+              className={`rounded-xl border p-2 text-sm font-semibold ${level === l ? 'border-sky-500 bg-sky-600 text-white' : 'border-line bg-card2 hover:border-sky-500'}`}>
+              {x('Уровень {0}', l)}<div className="text-xs font-normal opacity-80">{x(['лёгкий', 'средний', 'сложный'][l - 1])}</div>
+            </button>
+          ))}</div>
+          <div className="mt-2 text-xs text-muted">{level ? x('Параметры уровня применены. Их можно изменить ниже.') : x('Выбраны свои параметры. Нажмите уровень, чтобы применить готовый набор.')}</div>
+          <div className="mt-1 text-xs text-muted">{x('Научная основа')}: {ability.source}</div>
+        </Card>
+      )}
       {def.settings.length > 0 && (
         <Card>
           <h2 className="mb-3 font-semibold">{t('config')}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">{def.settings.map((s) => <SettingInput key={s.key} s={s} value={cfg[s.key]} onChange={(v) => setCfg({ ...cfg, [s.key]: v })} />)}</div>
+          <div className="grid gap-3 sm:grid-cols-2">{def.settings.map((s) => <SettingInput key={s.key} s={s} value={cfg[s.key]} onChange={(v) => { const { __level: _, ...rest } = cfg; void _; setCfg({ ...rest, [s.key]: v }) }} />)}</div>
           <button type="button" className="mt-3 text-sm text-sky-500" onClick={() => setCfg(defaultConfig(def))}>{x('Сбросить параметры')}</button>
         </Card>
       )}
@@ -104,6 +124,7 @@ function TrainerIntro({ def }: { def: TrainerDef }) {
         {!def.unscored && <Btn variant="ghost" className="flex-1 !py-3.5" onClick={() => setMode('familiar')} data-testid="start-familiar">{t('startFamiliar')}</Btn>}
       </div>
       <p className="text-center text-xs text-muted">{x('Задания генерируются заново при каждом запуске.')} {t('disclaimer')}</p>
+      {!def.unscored && <TrainerProgress trainerId={def.id} />}
     </div>
   )
 }

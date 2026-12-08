@@ -1,3 +1,4 @@
+import { x as tx } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { Btn, RunBar } from '../components/ui'
 import { useTimer } from '../lib/hooks'
@@ -80,12 +81,12 @@ function MazeRun({ seed, speed, width, onFinish, restart }: { seed: number; spee
   const pad = (d: Dir, label: string) => <button type="button" onPointerDown={(e) => { e.preventDefault(); setDir(d) }} className="h-14 w-14 rounded-xl bg-card2 text-2xl active:bg-sky-600" aria-label={d}>{label}</button>
   return (
     <div>
-      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={`Касаний: ${touches}`} />
+      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={tx('Касаний: {0}', touches)} />
       <canvas ref={cv} width={MAZE_W} height={MAZE_H} className="mx-auto w-full max-w-4xl rounded-xl border border-line" data-testid="maze" />
       <div className="mt-3 flex flex-col items-center gap-1">
         {pad('up', '↑')}
         <div className="flex gap-1">{pad('left', '←')}{pad('down', '↓')}{pad('right', '→')}</div>
-        <Btn variant="ghost" className="mt-2 !py-1.5 text-sm" onClick={restart}>Перезапуск (пробел)</Btn>
+        <Btn variant="ghost" className="mt-2 !py-1.5 text-sm" onClick={restart}>{tx('Перезапуск (пробел)')}</Btn>
       </div>
     </div>
   )
@@ -139,7 +140,7 @@ export const tracking: TrainerDef = {
     const mv = (e: React.PointerEvent) => { ptr.current = [e.clientX, e.clientY] }
     return (
       <div>
-        <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={`На цели: ${acc.current.n ? Math.round((acc.current.on / acc.current.n) * 100) : 0}%`} />
+        <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={tx('На цели: {0}%', acc.current.n ? Math.round((acc.current.on / acc.current.n) * 100) : 0)} />
         <div ref={area} onPointerMove={mv} onPointerDown={mv} className="relative mx-auto h-[60vh] max-h-[520px] w-full max-w-3xl touch-none rounded-2xl border border-line" style={{ background: 'var(--stim-paper)' }}>
           <div className="pointer-events-none absolute h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-sky-500 bg-sky-500/20" style={{ left: `${tgt[0] * 100}%`, top: `${tgt[1] * 100}%` }} />
         </div>
@@ -159,7 +160,7 @@ export const multitask: TrainerDef = {
   ],
   criteria: [{ ru: 'Итог = среднее из точности примеров и доли вовремя сброшенных приборов (ложные сбросы вычитаются). Ориентир: ≥ 85 % — отлично, ≥ 70 % — норма.' }],
   criteriaSource: 'platform',
-  settings: [{ key: 'time', label: { ru: 'Длительность, с' }, type: 'number', min: 60, max: 600, step: 30, default: 120 }],
+  settings: [{ key: 'time', label: { ru: 'Длительность, с' }, type: 'number', min: 60, max: 600, step: 30, default: 120 }, { key: 'pace', label: { ru: 'Темп приборов, %', uz: 'Asboblar sur’ati, %', en: 'Gauge pace, %' }, type: 'number', min: 50, max: 200, step: 10, default: 100 }],
   timeKey: 'time',
   metricLabels: { mathAcc: { ru: 'Точность примеров, %' }, gaugeEvents: { ru: 'Выходов в красную зону' }, gaugeCaught: { ru: 'Сброшено вовремя' }, gaugeRtMs: { ru: 'Реакция на прибор, мс' }, falseResets: { ru: 'Ложные сбросы' } },
   rate: (o) => rateByScore(o.score, 85, 70),
@@ -167,7 +168,8 @@ export const multitask: TrainerDef = {
     const rng = useRef(createRng(seed)).current
     const [eq, setEq] = useState(() => genEquation(rng))
     const [g, setG] = useState([0.2, 0.35, 0.1])
-    const vel = useRef([0.004, 0.006, 0.005].map((v) => v * (0.6 + rng.next())))
+    const pace = num(config, 'pace', 100) / 100
+    const vel = useRef([0.004, 0.006, 0.005].map((v) => v * pace * (0.6 + rng.next())))
     const st = useRef({ ok: 0, bad: 0, events: 0, caught: 0, rts: [] as number[], fa: 0, enteredAt: [0, 0, 0] as number[], missed: 0 })
     const done = useRef(false)
     const finish = () => {
@@ -197,7 +199,7 @@ export const multitask: TrainerDef = {
       const s = st.current
       if (g[i] >= 0.8 && g[i] < 1) { s.caught++; s.rts.push(performance.now() - s.enteredAt[i]) } else if (g[i] < 0.8) s.fa++
       setG((p) => p.map((v, k) => (k === i ? rng.next() * 0.3 : v)))
-      vel.current[i] = 0.003 + rng.next() * 0.005
+      vel.current[i] = (0.003 + rng.next() * 0.005) * pace
     }
     const answer = (a: 'yes' | 'no') => { const s = st.current; if (a === eq.answer) s.ok++; else s.bad++; setEq(genEquation(rng)) }
     return (
@@ -206,7 +208,7 @@ export const multitask: TrainerDef = {
         <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-line p-4">
             <div className="font-mono text-3xl font-bold">{eq.text}</div>
-            <div className="grid w-full grid-cols-2 gap-2"><Btn onClick={() => answer('yes')}>Верно</Btn><Btn variant="soft" onClick={() => answer('no')}>Неверно</Btn></div>
+            <div className="grid w-full grid-cols-2 gap-2"><Btn onClick={() => answer('yes')}>{tx('Верно')}</Btn><Btn variant="soft" onClick={() => answer('no')}>{tx('Неверно')}</Btn></div>
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-line p-3">
             {g.map((v, i) => (
@@ -215,7 +217,7 @@ export const multitask: TrainerDef = {
                   <div className="absolute inset-x-0 top-0 h-[20%] bg-rose-500/40" />
                   <div className="absolute inset-x-0 bottom-0 bg-sky-500 transition-[height] duration-100" style={{ height: `${v * 100}%` }} />
                 </div>
-                <Btn variant={v >= 0.8 ? 'danger' : 'ghost'} className="!px-2 !py-1.5 text-xs" onClick={() => reset(i)}>Сброс</Btn>
+                <Btn variant={v >= 0.8 ? 'danger' : 'ghost'} className="!px-2 !py-1.5 text-xs" onClick={() => reset(i)}>{tx('Сброс')}</Btn>
               </div>
             ))}
           </div>

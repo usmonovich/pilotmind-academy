@@ -1,4 +1,6 @@
 import { PsyPage } from './pages/Psy'
+import { AbilitiesPage } from './pages/Abilities'
+import { WorkoutPage } from './pages/Workout'
 import { PilotPage } from './pages/Pilot'
 import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
@@ -33,14 +35,14 @@ function Shell() {
   const t = useT()
   const { s, set } = useSettings()
   const links: [string, string, string][] = [['/', t('home'), '⌂'], ['/pilot', x('Пилот'), '✈'], ['/catalog', t('catalog'), '▦'], ['/exam', t('exam'), '☰'], ['/stats', t('stats'), '◔']]
-  const extra: [string, string][] = [['/plan', t('calendar')]]
+  const extra: [string, string][] = [['/abilities', x('Способности')], ['/workout', x('Тренировка')], ['/plan', t('calendar')]]
   const nav = ({ isActive }: { isActive: boolean }) => `rounded-lg px-3 py-1.5 text-sm font-medium ${isActive ? 'bg-sky-600 text-white' : 'hover:bg-card2'}`
   return (
     <div className="min-h-dvh pb-20 sm:pb-6">
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2">
           <NavLink to="/" className="mr-2 flex items-center gap-2 font-bold"><img src="./icon.svg" alt="" className="h-7 w-7" /><span className="hidden whitespace-nowrap lg:inline">PilotMind Academy</span></NavLink>
-          <nav className="hidden gap-1 sm:flex">{links.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={nav}>{l}</NavLink>)}
+          <nav className="hidden min-w-0 gap-1 overflow-x-auto sm:flex">{links.map(([to, l]) => <NavLink key={to} to={to} end={to === '/'} className={nav}>{l}</NavLink>)}
             {extra.map(([to, l]) => <NavLink key={to} to={to} className={nav}>{l}</NavLink>)}<NavLink to="/history" className={nav}>{t('history')}</NavLink><NavLink to="/materials" className={nav}>{t('import')}</NavLink></nav>
           <div className="ml-auto flex items-center gap-1">
             <select aria-label={t('language')} value={s.lang} onChange={(e) => set({ lang: e.target.value as Lang })} className="rounded-lg border border-line bg-card px-1.5 py-1 text-sm">
@@ -63,6 +65,8 @@ function Shell() {
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/pilot" element={<PilotPage />} />
           <Route path="/psy" element={<PsyPage />} />
+          <Route path="/abilities" element={<AbilitiesPage />} />
+          <Route path="/workout" element={<WorkoutPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/materials" element={<Materials />} />
           <Route path="/about" element={<About />} />

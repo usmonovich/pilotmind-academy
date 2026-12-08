@@ -31,8 +31,8 @@ function CancelBoard({ cells, cols, mode, timeSec, renderCell, sample, onFinish 
   const toggle = (i: number) => setMarked((m) => { const n = new Set(m); if (n.has(i)) n.delete(i); else n.add(i); return n })
   return (
     <div>
-      <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={`Отмечено: ${marked.size}`} onFinish={finish} />
-      <div className="mb-2 flex items-center justify-center gap-2 text-sm text-muted">Ищите: {sample}</div>
+      <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={x('Отмечено: {0}', marked.size)} onFinish={finish} />
+      <div className="mb-2 flex items-center justify-center gap-2 text-sm text-muted">{x('Ищите:')} {sample}</div>
       <div className="mx-auto grid w-fit gap-0.5 rounded-lg p-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, background: 'var(--stim-paper)' }} data-testid="cancel-grid">
         {cells.map((c, i) => (
           <button key={i} type="button" onClick={() => toggle(i)} aria-pressed={marked.has(i)} data-target={import.meta.env.MODE === 'test' ? c.target : undefined}
@@ -130,7 +130,7 @@ function TangleSvg({ columns, n, color, highlight }: { columns: number[][]; n: n
     return d
   }
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-2xl" style={{ background: 'var(--stim-paper)', borderRadius: 10 }} role="img" aria-label="Перепутанные линии">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full max-w-2xl" style={{ background: 'var(--stim-paper)', borderRadius: 10 }} role="img" aria-label={x('Перепутанные линии')}>
       {Array.from({ length: n }, (_, l) => (
         <path key={l} d={path(l)} fill="none" stroke={color ? `hsl(${(l * 360) / n} 70% 40%)` : 'var(--stim-ink)'} strokeWidth={highlight === l && color ? 3 : 1.6} />
       ))}
@@ -265,8 +265,8 @@ function SequenceTable({ seed, mode, config, onFinish, kind }: { seed: number; m
   const done = new Set(seq.slice(0, pos).map((s) => `${s.red}${s.n}`))
   return (
     <div>
-      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={`${pos}/${seq.length} · ошибок ${errors}`} />
-      {mode === 'familiar' && pos < seq.length && <div className="mb-2 text-center text-sm text-muted">Следующее: <b className={seq[pos].red ? 'text-rose-500' : ''}>{seq[pos].n}</b></div>}
+      <RunBar remainingMs={null} elapsedMs={timer.elapsedMs} progress={x('{0}/{1} · ошибок {2}', pos, seq.length, errors)} />
+      {mode === 'familiar' && pos < seq.length && <div className="mb-2 text-center text-sm text-muted">{x('Следующее:')} <b className={seq[pos].red ? 'text-rose-500' : ''}>{seq[pos].n}</b></div>}
       <div className="mx-auto grid max-w-md gap-1.5" style={{ gridTemplateColumns: `repeat(${size}, minmax(0,1fr))` }} data-testid="seq-grid">
         {cells.map((c, i) => (
           <button key={`${c.red}${c.n}`} type="button" onClick={() => click(i)} data-n={c.n} data-red={c.red}
@@ -326,7 +326,7 @@ export const dualAttention: TrainerDef = {
           {(['l', 'r'] as const).map((s) => (
             <div key={s} className="flex flex-col items-center gap-3">
               <div key={i} className="grid h-40 w-full place-items-center rounded-2xl border border-line text-7xl font-bold" style={{ background: 'var(--stim-paper)', color: 'var(--stim-ink)' }}>{s === 'l' ? e.left : e.right}</div>
-              <Btn className={`w-full !py-4 ${flash === s ? 'brightness-150' : ''}`} onClick={() => press(s)}>{s === 'l' ? 'Слева: ★' : 'Справа: повтор'}</Btn>
+              <Btn className={`w-full !py-4 ${flash === s ? 'brightness-150' : ''}`} onClick={() => press(s)}>{s === 'l' ? x('Слева: ★') : x('Справа: повтор')}</Btn>
             </div>
           ))}
         </div>
@@ -347,14 +347,14 @@ export const switching: TrainerDef = {
   ],
   criteria: [{ ru: 'Тренировочный ориентир: ≥ 95 % верных — отлично, ≥ 85 % — норма. Цена переключения показывается справочно.' }],
   criteriaSource: 'platform',
-  settings: [countSetting(48, 16, 200)],
+  settings: [countSetting(48, 16, 200), { key: 'switchP', label: { ru: 'Частота смены правила, %', uz: 'Qoida almashish chastotasi, %', en: 'Rule switch rate, %' }, type: 'number', min: 10, max: 80, step: 5, default: 40 }],
   metricLabels: { switchCostMs: { ru: 'Цена переключения, мс' }, meanRtMs: { ru: 'Среднее время, мс' } },
   rate: (o) => rateByScore(o.score, 95, 85),
   Run: ({ config, seed, onFinish }) => {
-    const trials = useGen(seed, (rng) => genSwitch(rng, num(config, 'count', 48)))
+    const trials = useGen(seed, (rng) => genSwitch(rng, num(config, 'count', 48), num(config, 'switchP', 40) / 100))
     return <TwoChoiceLoop trials={trials} onFinish={onFinish}
       render={(t) => <div className="grid h-44 w-44 place-items-center rounded-2xl border-8 text-7xl font-bold" style={{ borderColor: t.rule === 'parity' ? '#3b82f6' : '#f97316', background: 'var(--stim-paper)', color: 'var(--stim-ink)' }}>{t.n}</div>}
-      legend={<div className="text-sm text-muted"><span className="text-blue-500">■ синий</span>: чётное ← / нечётное → · <span className="text-orange-500">■ оранжевый</span>: &lt;5 ← / &gt;5 →</div>} />
+      legend={<div className="text-sm text-muted"><span className="text-blue-500">■ {x('синий')}</span>: {x('чётное')} ← / {x('нечётное')} → · <span className="text-orange-500">■ {x('оранжевый')}</span>: &lt;5 ← / &gt;5 →</div>} />
   },
 }
 
@@ -390,10 +390,10 @@ function TwoChoiceLoop<T extends { answer: 'left' | 'right'; switched: boolean }
         {legend}
         <div className={fb === false ? 'animate-pulse' : ''}>{render(trials[Math.min(i, trials.length - 1)])}</div>
         <div className="grid w-full max-w-md grid-cols-2 gap-3">
-          <Btn className="!py-5 text-xl" onClick={() => answer('left')}>← Влево</Btn>
-          <Btn className="!py-5 text-xl" onClick={() => answer('right')}>Вправо →</Btn>
+          <Btn className="!py-5 text-xl" onClick={() => answer('left')}>← {x('Влево')}</Btn>
+          <Btn className="!py-5 text-xl" onClick={() => answer('right')}>{x('Вправо')} →</Btn>
         </div>
-        <div className="h-6 text-sm font-semibold">{fb === true ? <span className="text-emerald-500">верно</span> : fb === false ? <span className="text-rose-500">ошибка</span> : null}</div>
+        <div className="h-6 text-sm font-semibold">{fb === true ? <span className="text-emerald-500">{x('верно')}</span> : fb === false ? <span className="text-rose-500">{x('ошибка')}</span> : null}</div>
       </div>
     </div>
   )
@@ -490,9 +490,9 @@ export const sorting: TrainerDef = {
           <div className="grid grid-cols-4 gap-2">
             {SORT_KEYS.map((k, p) => <button key={p} type="button" onClick={() => choose(p)} className="rounded-xl border border-line p-1 hover:border-sky-500" data-testid={`pile-${p}`}><SortCardView c={k} /></button>)}
           </div>
-          <div className="text-sm text-muted">Куда положить карточку?</div>
+          <div className="text-sm text-muted">{x('Куда положить карточку?')}</div>
           <SortCardView c={cards[i]} size={120} />
-          <div className="h-6 font-semibold">{fb === true ? <span className="text-emerald-500">Верно</span> : fb === false ? <span className="text-rose-500">Неверно</span> : null}</div>
+          <div className="h-6 font-semibold">{fb === true ? <span className="text-emerald-500">{x('Верно')}</span> : fb === false ? <span className="text-rose-500">{x('Неверно')}</span> : null}</div>
         </div>
       </div>
     )

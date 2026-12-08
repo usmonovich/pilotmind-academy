@@ -94,12 +94,12 @@ export function genDualStream(rng: Rng, n: number, target = '★'): DualEvent[] 
 /* ───────── Переключение внимания ───────── */
 export interface SwitchTrial { n: number; rule: 'parity' | 'magnitude'; answer: 'left' | 'right'; switched: boolean }
 /** parity: чётное → слева, нечётное → справа; magnitude: меньше 5 → слева, больше 5 → справа */
-export function genSwitch(rng: Rng, count: number): SwitchTrial[] {
+export function genSwitch(rng: Rng, count: number, switchP = 0.4): SwitchTrial[] {
   const r: SwitchTrial[] = []
   let rule: SwitchTrial['rule'] = rng.chance(0.5) ? 'parity' : 'magnitude'
   for (let i = 0; i < count; i++) {
     const prevRule = rule
-    if (i > 0 && rng.chance(0.4)) rule = rule === 'parity' ? 'magnitude' : 'parity'
+    if (i > 0 && rng.chance(switchP)) rule = rule === 'parity' ? 'magnitude' : 'parity'
     const n = rng.pick([1, 2, 3, 4, 6, 7, 8, 9])
     const answer = rule === 'parity' ? (n % 2 === 0 ? 'left' : 'right') : n < 5 ? 'left' : 'right'
     r.push({ n, rule, answer, switched: i > 0 && rule !== prevRule })

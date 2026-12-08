@@ -70,3 +70,12 @@ export function recommend(profileIds: string[], sums: TrainerSummary[], target: 
     return null
   }).filter(Boolean).sort((a, b) => b!.priority - a!.priority) as { trainerId: string; tpl: string; args: (string | number)[]; reason: string; priority: number }[]
 }
+
+/** Скорость выполнения, мс на ответ: медиана/среднее время реакции, если тренажёр его измеряет, иначе время ÷ число ответов. */
+export function speedOf(r: Pick<RunResult, 'metrics' | 'durationMs' | 'correct' | 'wrong'>): number {
+  const m = r.metrics
+  const v = m.medianMs ?? m.meanRtMs ?? m.meanMs ?? m.avgMs
+  if (typeof v === 'number' && v > 0) return Math.round(v)
+  const n = r.correct + r.wrong
+  return n ? Math.round(r.durationMs / n) : 0
+}

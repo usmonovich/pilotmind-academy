@@ -86,7 +86,7 @@ export const scales: TrainerDef = {
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {board.gauges.map((g, i) => <GaugeSvg key={i} g={g} width={window.innerWidth < 480 ? 108 : 160} />)}
             </div>
-            <div className="flex items-center gap-3 text-sm text-muted"><GaugeLineIcon cells={t.cells} reversed={t.reversed} size={84} /> Сложите показания приборов, отмеченных линией</div>
+            <div className="flex items-center gap-3 text-sm text-muted"><GaugeLineIcon cells={t.cells} reversed={t.reversed} size={84} /> {x('Сложите показания приборов, отмеченных линией')}</div>
           </div>
         )} />
     )
@@ -120,7 +120,7 @@ export const horizons: TrainerDef = {
       return { ...t, st: st as 'western' | 'ground', label: `${i + 1}: ${PITCH_NAMES[t.pitch]}, ${BANK_NAMES[t.bank]}`, options }
     }))
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 180))} input="choice" optionsCols={3} onFinish={onFinish}
-      render={(t) => <div className="text-center"><AttitudeSvg pitchDeg={t.pitchDeg} bankDeg={t.bankDeg} style={t.st} /><div className="text-xs text-muted">{t.st === 'western' ? 'вид с самолёта на землю' : 'вид с земли на самолёт'}</div></div>} />
+      render={(t) => <div className="text-center"><AttitudeSvg pitchDeg={t.pitchDeg} bankDeg={t.bankDeg} style={t.st} /><div className="text-xs text-muted">{t.st === 'western' ? x('вид с самолёта на землю') : x('вид с земли на самолёт')}</div></div>} />
   },
 }
 
@@ -147,7 +147,7 @@ export const clocks: TrainerDef = {
       return { ...t, label: `${i + 1}${t.mirror ? ` (${x('зеркало')})` : ''}`, options: t.options.map((o) => ({ value: o, label: o })) }
     }))
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 180))} input="choice" onFinish={onFinish}
-      render={(t) => <div className="text-center"><ClockSvg h={t.shown.h} m={t.shown.m} mirror={t.mirror} /><div className="mt-1 text-sm font-semibold">{t.mirror ? 'Зеркальное отражение — какое реальное время?' : 'Сколько времени?'}</div></div>} />
+      render={(t) => <div className="text-center"><ClockSvg h={t.shown.h} m={t.shown.m} mirror={t.mirror} /><div className="mt-1 text-sm font-semibold">{t.mirror ? x('Зеркальное отражение — какое реальное время?') : x('Сколько времени?')}</div></div>} />
   },
 }
 
@@ -190,7 +190,7 @@ export const flags: TrainerDef = {
   timeKey: 'time',
   rate: (o) => rateByScore(o.score),
   Run: ({ config, seed, mode, onFinish }) => {
-    const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 32) }, (_, i) => ({ ...genFlag(rng), label: `${i + 1}`, options: [{ value: 'same', label: 'Одинаковые' }, { value: 'mirror', label: 'Зеркальные' }] })))
+    const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 32) }, (_, i) => ({ ...genFlag(rng), label: `${i + 1}`, options: [{ value: 'same', label: x('Одинаковые') }, { value: 'mirror', label: x('Зеркальные') }] })))
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 180))} input="choice" optionsCols={2} onFinish={onFinish}
       render={(t) => <div className="flex gap-4"><FlagSvg angle={t.angleA} mirrored={false} variant={t.variant} /><FlagSvg angle={t.angleB} mirrored={t.mirrored} variant={t.variant} /></div>} />
   },
@@ -241,7 +241,7 @@ export const directions: TrainerDef = {
     const noise = config.noise === true
     const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 50) }, (_, i) => {
       const t = genDirection(rng)
-      return { ...t, label: `${i + 1}: Б к ${DIR_WORDS[t.askDir]}у от А?`, options: [{ value: 'yes', label: 'Да' }, { value: 'no', label: 'Нет' }] }
+      return { ...t, label: `${i + 1}: Б к ${DIR_WORDS[t.askDir]}у от А?`, options: [{ value: 'yes', label: x('Да') }, { value: 'no', label: x('Нет') }] }
     }))
     return (
       <>

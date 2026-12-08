@@ -1,3 +1,4 @@
+import { x as tx } from '../lib/i18n'
 import { getWordBank } from '../lib/content'
 import { useRef, useState } from 'react'
 import { QuizRunner } from '../components/QuizRunner'
@@ -93,7 +94,7 @@ export const quantitative: TrainerDef = {
     const nm = str(config, 'numeric', 'mixed')
     const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 18) }, (_, i) => {
       const t = genQuant(rng, nm === 'yes' || (nm === 'mixed' && rng.chance(0.5)))
-      return { ...t, label: `${i + 1}. ${t.text.join(' ')}`, options: (['>', '<', '=', '?'] as Rel[]).map((r) => ({ value: r, label: r === '?' ? 'Нельзя определить' : `${t.a} ${r === '>' ? '>' : r === '<' ? '<' : '='} ${t.c}` })) }
+      return { ...t, label: `${i + 1}. ${t.text.join(' ')}`, options: (['>', '<', '=', '?'] as Rel[]).map((r) => ({ value: r, label: r === '?' ? tx('Нельзя определить') : `${t.a} ${r === '>' ? '>' : r === '<' ? '<' : '='} ${t.c}` })) }
     }))
     return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 600))} input="choice" optionsCols={2} allowBack onFinish={onFinish}
       render={(t) => <div className="w-full rounded-2xl bg-card2 p-4 text-lg leading-relaxed">{t.text.map((s, k) => <p key={k}>{s}</p>)}<p className="mt-2 font-semibold">{t.question}?</p></div>} />
@@ -131,7 +132,7 @@ export const oddWord: TrainerDef = {
   rate: (o) => rateByScore(o.score),
   Run: ({ config, seed, mode, onFinish }) => {
     const items = useGen(seed, (rng) => Array.from({ length: num(config, 'count', 20) }, (_, i) => { const t = genOdd(rng); return { ...t, label: `${i + 1}. ${t.category}; лишнее — ${t.oddCategory}`, options: t.words.map((w) => ({ value: w, label: w })) } }))
-    return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 240))} input="choice" optionsCols={1} onFinish={onFinish} render={() => <div className="text-lg font-semibold">Какое слово лишнее?</div>} />
+    return <QuizRunner items={items} mode={mode} timeLimitSec={limit(mode, num(config, 'time', 240))} input="choice" optionsCols={1} onFinish={onFinish} render={() => <div className="text-lg font-semibold">{tx('Какое слово лишнее?')}</div>} />
   },
 }
 
@@ -214,9 +215,9 @@ function CodingRun({ seed, mode, sec, memory, onFinish }: { seed: number; mode: 
   if (stage === 'pause') return (
     <div className="mx-auto max-w-md space-y-4 text-center">
       <h3 className="text-xl font-bold">Серия I завершена: {stats.current[0].ok} знаков</h3>
-      <p>Во II серии будет новый ключ{memory ? '. Во время работы он будет скрыт — запомните его сейчас:' : '.'}</p>
+      <p>{memory ? tx('Во II серии будет новый ключ. Во время работы он будет скрыт — запомните его сейчас:') : tx('Во II серии будет новый ключ.')}</p>
       {memory && <KeyTable k={data.keys[1]} />}
-      <Btn onClick={() => setStage(1)} data-testid="series2">Начать серию II</Btn>
+      <Btn onClick={() => setStage(1)} data-testid="series2">{tx('Начать серию II')}</Btn>
     </div>
   )
   const sIdx = stage
@@ -239,9 +240,9 @@ function CodingSeries({ k, digits, order, hideKey, label, sec, onDone }: { k: st
   const cur = digits.slice(pos, pos + 8)
   return (
     <div>
-      <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={`Серия ${label} · ${st.current.ok}`} onFinish={end} />
+      <RunBar remainingMs={timer.remainingMs} elapsedMs={timer.elapsedMs} progress={tx('Серия {0} · {1}', label, st.current.ok)} onFinish={end} />
       <div className="mx-auto max-w-xl space-y-4">
-        {!hideKey ? <KeyTable k={k} /> : <div className="text-center text-sm text-muted">Ключ скрыт — работайте по памяти</div>}
+        {!hideKey ? <KeyTable k={k} /> : <div className="text-center text-sm text-muted">{tx('Ключ скрыт — работайте по памяти')}</div>}
         <div className="flex justify-center gap-2 font-mono text-3xl">{cur.map((d, i) => <span key={pos + i} className={`grid h-14 w-11 place-items-center rounded-lg ${i === 0 ? 'bg-sky-600 text-white' : 'bg-card2 opacity-60'}`}>{d}</span>)}</div>
         <div className="grid grid-cols-3 gap-2">{order.map((i) => <button key={i} type="button" data-sym={k[i]} className="h-14 rounded-xl border border-line bg-card2 text-3xl" onClick={() => pick(k[i])}>{k[i]}</button>)}</div>
       </div>
