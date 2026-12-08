@@ -29,6 +29,7 @@ export function Home() {
           <Link to="/catalog"><Btn variant="ghost">{x('Все тренажёры')}</Btn></Link>
           <Link to="/exam"><Btn variant="ghost">{x('Пробный комплекс')}</Btn></Link>
           <Link to="/plan"><Btn variant="ghost">{x('План и календарь')}</Btn></Link>
+          <Link to="/psy"><Btn variant="ghost">{x('Психологический опросник')}</Btn></Link>
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

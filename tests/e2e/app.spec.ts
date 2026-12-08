@@ -99,7 +99,7 @@ test('экспорт резервной копии скачивает JSON', asy
 })
 
 test('нет горизонтальной прокрутки на ключевых страницах', async ({ page }) => {
-  for (const r of ['', '#/catalog', '#/exam', '#/stats', '#/plan', '#/t/scales', '#/t/kct', '#/t/landolt', '#/t/clocks', '#/settings', '#/materials']) {
+  for (const r of ['', '#/catalog', '#/exam', '#/stats', '#/plan', '#/t/scales', '#/t/kct', '#/t/landolt', '#/t/clocks', '#/settings', '#/materials', '#/psy']) {
     await page.goto('./' + r)
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(over, r).toBeLessThanOrEqual(1)
@@ -195,7 +195,7 @@ test('узбекский: все страницы и описания трена
   // допустимо: метки внутри заданий (стороны света на компасе, А/Б/В, пример слова, надписи кнопок тренажёра) и название языка
   const allowed = new Set(['С', 'СВ', 'В', 'ЮВ', 'Ю', 'ЮЗ', 'З', 'СЗ', 'А', 'Б', 'Д', 'П', 'О', 'окно', 'СТАРТ', 'СТОП', 'Русский'])
   const bad: Record<string, string[]> = {}
-  for (const r of ['', 'pilot', 'catalog', 'exam', 'stats', 'plan', 'settings', 'materials', 'about', 'history', ...ids.map((i) => `t/${i}`)]) {
+  for (const r of ['', 'pilot', 'catalog', 'exam', 'stats', 'plan', 'settings', 'materials', 'about', 'history', 'psy', ...ids.map((i) => `t/${i}`)]) {
     await page.goto(`./#/${r}`)
     await expect(page.locator('main')).not.toBeEmpty()
     const text = await page.evaluate(() => document.body.innerText + ' ' + [...document.querySelectorAll('option')].map((o) => o.textContent).join(' '))
@@ -203,4 +203,70 @@ test('узбекский: все страницы и описания трена
     if (words.length) bad[r || 'home'] = words
   }
   expect(bad).toEqual({})
+})
+
+test('опросник: прохождение демо-банка, автосохранение и продолжение после перезагрузки, пропуски, результаты, экспорт', async ({ page }) => {
+  const errs = errorsOf(page)
+  page.on('dialog', (d) => d.accept())
+  await page.goto('./#/psy')
+  await page.getByTestId('open-pm-demo-24').click()
+  await expect(page.getByTestId('psy-position')).toContainText('1')
+  for (let i = 0; i < 3; i++) await page.getByTestId('psy-true').click()
+  await page.getByTestId('psy-next').click() // вопрос 5 пропущен
+  await page.getByTestId('psy-false').click()
+  await expect(page.getByTestId('psy-saved')).toBeVisible()
+  await page.waitForTimeout(600)
+  await page.reload()
+  await expect(page.getByTestId('open-pm-demo-24')).toContainText('6')
+  await page.getByTestId('open-pm-demo-24').click()
+  await expect(page.getByTestId('psy-position')).toHaveText(/^\D*6\D+24\D*$/)
+  await expect(page.getByTestId('psy-finish')).toBeDisabled()
+  await page.getByTestId('psy-goto-skipped').click()
+  await expect(page.getByTestId('psy-position')).toHaveText(/^\D*4\D+24\D*$/)
+  await page.getByTestId('psy-grid-toggle').click()
+  await expect(page.locator('[data-testid=psy-grid] button')).toHaveCount(24)
+  // ответить на все оставшиеся
+  for (let i = 0; i < 40; i++) {
+    if (await page.getByTestId('psy-finish').isEnabled()) break
+    await page.getByTestId(i % 2 ? 'psy-true' : 'psy-false').click()
+  }
+  await page.getByTestId('psy-finish').click()
+  await expect(page.getByTestId('psy-results')).toBeVisible()
+  await expect(page.getByTestId('demo-badge')).toBeVisible()
+  await expect(page.getByTestId('scale-chart')).toBeVisible()
+  await expect(page.getByTestId('psy-answered')).toContainText('24')
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('psy-export-csv').click()])
+  expect(dl.suggestedFilename()).toBe('answers-pm-demo-24.csv')
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(over).toBeLessThanOrEqual(1)
+  expect(errs).toEqual([])
+})
+
+test('опросник: банк с пропуском номеров не загружается, корректный банк без авторизованного подсчёта не показывает шкалы', async ({ page }) => {
+  page.on('dialog', (d) => d.accept())
+  await page.goto('./#/psy')
+  const bank = (nums: number[]) => JSON.stringify({ format: 'pilotmind-bank-v1', id: 'synthetic-e2e', version: '1', title: 'Synthetic E2E', license: { status: 'licensed' }, items: nums.map((n) => ({ n, text: `Synthetic statement ${n}` })) })
+  await page.getByTestId('bank-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(bank([1, 2, 4])) })
+  await expect(page.getByTestId('psy-msg')).toContainText('3')
+  await expect(page.getByTestId('bank-synthetic-e2e')).toHaveCount(0)
+  await page.getByTestId('bank-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(bank([1, 2])) })
+  await page.getByTestId('open-synthetic-e2e').click()
+  await page.getByTestId('psy-true').click()
+  await page.getByTestId('psy-false').click()
+  await page.getByTestId('psy-finish').click()
+  await expect(page.getByTestId('no-scoring')).toBeVisible()
+  await expect(page.getByTestId('scale-chart')).toHaveCount(0)
+})
+
+test('опросник на узбекском: экран вопроса и результатов без русского текста', async ({ page }) => {
+  await page.goto('./')
+  await page.getByLabel('Язык').selectOption('uz')
+  await page.goto('./#/psy')
+  const cyr = async () => [...new Set((await page.locator('main').innerText()).match(/[А-Яа-яЁё][А-Яа-яЁё-]*/g) ?? [])]
+  await page.getByTestId('open-pm-demo-24').click()
+  expect(await cyr()).toEqual([])
+  for (let i = 0; i < 24; i++) await page.getByTestId('psy-true').click()
+  await page.getByTestId('psy-finish').click()
+  await expect(page.getByTestId('scale-chart')).toBeVisible()
+  expect(await cyr()).toEqual([])
 })

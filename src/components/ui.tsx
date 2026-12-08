@@ -12,8 +12,8 @@ export function Btn({ variant = 'primary', className = '', ...p }: ButtonHTMLAtt
   return <button type="button" className={`rounded-xl px-4 py-2.5 font-semibold transition select-none ${v} ${className}`} {...p} />
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>{children}</div>
+export function Card({ children, className = '', ...rest }: { children: ReactNode; className?: string; 'data-testid'?: string }) {
+  return <div {...rest} className={`min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-5 ${className}`}>{children}</div>
 }
 
 /** Верхняя панель прохождения: таймер, прогресс, кнопка завершения. */

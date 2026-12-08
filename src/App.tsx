@@ -1,3 +1,4 @@
+import { PsyPage } from './pages/Psy'
 import { PilotPage } from './pages/Pilot'
 import { useEffect } from 'react'
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
@@ -61,6 +62,7 @@ function Shell() {
           <Route path="/result/:id" element={<ResultPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/pilot" element={<PilotPage />} />
+          <Route path="/psy" element={<PsyPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/materials" element={<Materials />} />
           <Route path="/about" element={<About />} />

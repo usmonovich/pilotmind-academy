@@ -84,7 +84,7 @@ export function PilotPage() {
           <div className="font-bold">{x('Диктант')}</div>
           <div className="text-sm text-muted">{x('Тренируйте отдельно, в чек-лист не входит.')}</div>
         </Link>
-        <Link to="/t/questionnaire" className="block rounded-2xl border border-violet-500/40 bg-card p-4 hover:border-violet-400">
+        <Link to="/psy" className="block rounded-2xl border border-violet-500/40 bg-card p-4 hover:border-violet-400">
           <div className="text-xs font-bold uppercase tracking-widest text-violet-400">{x('Отдельно')}</div>
           <div className="font-bold">{x('Опросники')}</div>
           <div className="text-sm text-muted">{x('Длинные анкеты лучше проходить отдельно. Клинические опросники не воспроизводятся.')}</div>

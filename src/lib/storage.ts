@@ -3,7 +3,7 @@ import type { RunResult } from '../trainers/types'
 
 export interface ImportedPack {
   id: string
-  kind: 'words' | 'oddword' | 'questionnaire' | 'items' | 'profile'
+  kind: 'words' | 'oddword' | 'questionnaire' | 'items' | 'profile' | 'bank'
   title: string
   trainerId?: string
   /** true — материал проверен пользователем; имеет приоритет над сгенерированным содержимым */
@@ -18,14 +18,19 @@ interface DbShape {
 }
 
 let dbp: Promise<IDBPDatabase> | null = null
+export const getDb = () => db()
 function db() {
   if (!dbp) {
-    dbp = openDB('pilotmind', 1, {
-      upgrade(d) {
-        const r = d.createObjectStore('results', { keyPath: 'id' })
-        r.createIndex('trainerId', 'trainerId')
-        r.createIndex('startedAt', 'startedAt')
-        d.createObjectStore('packs', { keyPath: 'id' })
+    // v2: сессии опросника (psySessions). Обновление не трогает существующие результаты и материалы.
+    dbp = openDB('pilotmind', 2, {
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
+          const r = d.createObjectStore('results', { keyPath: 'id' })
+          r.createIndex('trainerId', 'trainerId')
+          r.createIndex('startedAt', 'startedAt')
+          d.createObjectStore('packs', { keyPath: 'id' })
+        }
+        if (oldVersion < 2) d.createObjectStore('psySessions', { keyPath: 'bankId' })
       },
     })
   }
